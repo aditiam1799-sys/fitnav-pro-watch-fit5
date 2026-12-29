@@ -12,20 +12,12 @@
       <text class="{{ mode === 1 ? 'street-text-light' : 'street-text-dark' }}">{{ streetName }}</text>
     </div>
 
-    <div class="speed-overlay-ez">
-      <text class="speed-limit-num">{{ speedLimitText }}</text>
-      <div class="speed-curr-box">
-        <text class="speed-curr-num">{{ speedText }}</text>
-        <text class="speed-unit">km/h</text>
-      </div>
-    </div>
-
     <div class="bottom-pill-text-wrap">
       <text class="{{ mode === 1 ? 'summary-text-light' : 'summary-text-dark' }}">{{ summaryText }}</text>
     </div>
   </div>
 
-  <!-- Layer 2B: Mode 2 (Panah Besar — Khusus Motor) -->
+  <!-- Layer 2B: Mode 2 (Panah Besar) -->
   <div if="{{ mode === 2 }}" class="overlay-big-arrow">
     <div class="big-arrow-text-box">
       <text class="big-dist-text">{{ distanceText }}</text>
@@ -38,22 +30,10 @@
     </div>
   </div>
 
-  <!-- Layer 2C: Mode 3 (GNavi Pro — Auto Siang/Malam) -->
+  <!-- Layer 2C: Mode 3 (GNavi Pro) -->
   <div if="{{ mode === 3 }}" class="overlay-gnavi">
     <div class="gnavi-top-pill">
       <text class="gnavi-top-text">{{ summaryText }}</text>
-    </div>
-
-    <div if="{{ nextTurnText !== '' }}" class="gnavi-next-chip">
-      <text class="gnavi-next-text">{{ nextTurnText }}</text>
-    </div>
-
-    <div class="speed-overlay-gnavi">
-      <text class="speed-limit-num">{{ speedLimitText }}</text>
-      <div class="speed-curr-box">
-        <text class="speed-curr-num">{{ speedText }}</text>
-        <text class="speed-unit">km/h</text>
-      </div>
     </div>
 
     <div class="gnavi-bottom-dock">
@@ -70,18 +50,10 @@
     </div>
   </div>
 
-  <!-- Layer 2D: Mode 4 (HUD Minimal — Pitch-Black AMOLED Touring) -->
+  <!-- Layer 2D: Mode 4 (HUD Minimal) -->
   <div if="{{ mode === 4 }}" class="overlay-hud">
     <div class="gnavi-top-pill">
       <text class="gnavi-top-text">{{ summaryText }}</text>
-    </div>
-
-    <div class="speed-overlay-hud">
-      <text class="speed-limit-num">{{ speedLimitText }}</text>
-      <div class="speed-curr-box">
-        <text class="speed-curr-num">{{ speedText }}</text>
-        <text class="speed-unit">km/h</text>
-      </div>
     </div>
 
     <div class="hud-center-text">
@@ -101,6 +73,35 @@
     </div>
   </div>
 
+  <!-- Direct stack children for ArkUI Lite positioning (no position:absolute inside flex divs) -->
+  <div if="{{ mode === 0 || mode === 1 }}" class="speed-overlay-ez">
+    <text class="speed-limit-num">{{ speedLimitText }}</text>
+    <div class="speed-curr-box">
+      <text class="speed-curr-num">{{ speedText }}</text>
+      <text class="speed-unit">km/h</text>
+    </div>
+  </div>
+
+  <div if="{{ mode === 3 }}" class="speed-overlay-gnavi">
+    <text class="speed-limit-num">{{ speedLimitText }}</text>
+    <div class="speed-curr-box">
+      <text class="speed-curr-num">{{ speedText }}</text>
+      <text class="speed-unit">km/h</text>
+    </div>
+  </div>
+
+  <div if="{{ mode === 4 }}" class="speed-overlay-hud">
+    <text class="speed-limit-num">{{ speedLimitText }}</text>
+    <div class="speed-curr-box">
+      <text class="speed-curr-num">{{ speedText }}</text>
+      <text class="speed-unit">km/h</text>
+    </div>
+  </div>
+
+  <div if="{{ mode === 3 && nextTurnText !== '' && etleAlertText === '' && !isRerouting }}" class="gnavi-next-chip">
+    <text class="gnavi-next-text">{{ nextTurnText }}</text>
+  </div>
+
   <!-- Layer 3: Peringatan Kamera ETLE / Speed Camera -->
   <div if="{{ etleAlertText !== '' && !isRerouting }}" class="etle-banner">
     <text class="etle-text">{{ etleAlertText }}</text>
@@ -116,21 +117,44 @@
     <text class="mode-toast-text">{{ modeToastText }}</text>
   </div>
 
-  <!-- Layer 6: Layar Ringkasan Perjalanan (Trip Summary) -->
+  <!-- Layer 6: Layar Ringkasan Perjalanan (Trip Summary 2x2 Grid) -->
   <div if="{{ showTripSummary }}" class="summary-overlay">
     <text class="summary-title">Perjalanan Selesai</text>
-    <text class="summary-stat">Jarak: {{ tripDistText }}</text>
-    <text class="summary-stat">Durasi: {{ tripDurText }}</text>
-    <text class="summary-stat">Rata-rata: {{ tripAvgText }}</text>
-    <text class="summary-stat">Maksimal: {{ tripMaxText }}</text>
-    <text class="idle-demo-hint">Ketuk layar untuk kembali</text>
+    <div class="summary-grid-row">
+      <div class="summary-metric-card">
+        <text class="summary-metric-label">Jarak</text>
+        <text class="summary-metric-val">{{ tripDistText }}</text>
+      </div>
+      <div class="summary-metric-card">
+        <text class="summary-metric-label">Durasi</text>
+        <text class="summary-metric-val">{{ tripDurText }}</text>
+      </div>
+    </div>
+    <div class="summary-grid-row">
+      <div class="summary-metric-card">
+        <text class="summary-metric-label">Rata-rata</text>
+        <text class="summary-metric-val">{{ tripAvgText }}</text>
+      </div>
+      <div class="summary-metric-card">
+        <text class="summary-metric-label">Maksimal</text>
+        <text class="summary-metric-val">{{ tripMaxText }}</text>
+      </div>
+    </div>
+    <div class="summary-cta-pill">
+      <text class="summary-cta-text">Ketuk layar untuk kembali</text>
+    </div>
   </div>
 
   <!-- Layer 7: Layar Standby -->
   <div if="{{ isIdle && !showTripSummary }}" class="idle-overlay">
-    <text class="idle-title">FitNav Pro</text>
+    <div class="idle-badge">
+      <text class="idle-badge-text">FITNAV PRO</text>
+    </div>
+    <text class="idle-title">Siap Bernavigasi</text>
     <text class="idle-sub">{{ connectionStatus }}</text>
-    <text class="idle-hint">Mulai navigasi di HP (OSM / Google Maps)</text>
-    <text class="idle-demo-hint">Ketuk layar untuk mode demo / ganti tampilan</text>
+    <text class="idle-hint">Mulai rute dari ponsel (OSM atau Google Maps)</text>
+    <div class="summary-cta-pill">
+      <text class="summary-cta-text">Ketuk untuk mode demo</text>
+    </div>
   </div>
 </stack>

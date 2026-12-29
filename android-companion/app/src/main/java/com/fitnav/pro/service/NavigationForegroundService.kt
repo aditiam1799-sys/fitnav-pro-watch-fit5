@@ -42,7 +42,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Foreground Service Hybrid v3 Pro:
@@ -137,6 +140,8 @@ class NavigationForegroundService : Service(), LocationListener {
     private var currentStepIdx = 0
     private var lastSentMs = 0L
     private var lastHapStage = 0
+    private var lastValidHeadingDeg = 0.0
+    private var lastKnownSpeedKmh = 0
     private var offRouteCount = 0
     private var isReroutingNow = false
 
@@ -151,21 +156,53 @@ class NavigationForegroundService : Service(), LocationListener {
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         voiceGuidance = VoiceGuidanceManager(this)
         offlineCache = OfflineRouteCache(this)
-        wearBridge = WearEngineBridge(
-            context = this,
-            onStopRequestedFromWatch = { stopSelf() },
-            onMuteToggledFromWatch = { muted ->
+        wearBridge = WearEngineBridge.getInstance(this)
+        wearBridge.discoverConnectedWatch()
+        observeWatchCommandsAndGmaps()
+        createNotificationChannel()
+    }
+
+    private fun observeWatchCommandsAndGmaps() {
+        serviceScope.launch {
+            wearBridge.stopRequests.collect {
+                stopSelf()
+            }
+        }
+        serviceScope.launch {
+            wearBridge.isVoiceMuted.collect { muted ->
                 voiceEnabled = !muted
                 voiceGuidance.isEnabled = voiceEnabled
             }
+        }
+        // Push Google Maps Mirror updates immediately even while stationary.
+        serviceScope.launch {
+            GoogleMapsNotificationListener.liveNavState.collect { liveState ->
+                if (!_isRunning.value || activeSource != NavSource.GMAPS || liveState == null) {
+                    return@collect
+                }
+                val pos = _lastLocation.value ?: getLastKnownGeoPoint()
+                emitGmapsMirrorUpdate(pos, lastValidHeadingDeg, speedKmh = lastKnownSpeedKmh)
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun getLastKnownGeoPoint(): GeoPointD? {
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER
         )
-        wearBridge.discoverConnectedWatch()
-        createNotificationChannel()
+        val best = providers.mapNotNull { provider ->
+            runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+        }.maxByOrNull { it.time } ?: return null
+        return GeoPointD(best.latitude, best.longitude)
     }
 
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        currentStepIdx = 0
+        // OSRM step 0 is the depart point; start tracking from step 1 when available.
+        currentStepIdx = if ((activeOsmRoute?.steps?.size ?: 0) > 1) 1 else 0
         lastHapStage = 0
         offRouteCount = 0
         isReroutingNow = false
@@ -174,10 +211,13 @@ class NavigationForegroundService : Service(), LocationListener {
         tripMaxSpeedKmh = 0
         prevTripPos = null
         voiceGuidance.isEnabled = voiceEnabled
+        wearBridge.setVoiceMuted(!voiceEnabled, notifyWatch = true)
         _isRunning.value = true
 
-        // Simpan rute aktif ke cache offline untuk daerah susah sinyal / terowongan
         activeOsmRoute?.let { offlineCache.saveRoute(it) }
+        getLastKnownGeoPoint()?.let { seed ->
+            if (_lastLocation.value == null) _lastLocation.value = seed
+        }
 
         startForeground(NOTIF_ID, buildNotification("Menunggu sinyal GPS..."))
 
@@ -185,9 +225,23 @@ class NavigationForegroundService : Service(), LocationListener {
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 1000L,
-                2f,
+                0f,
                 this
             )
+        }
+        runCatching {
+            locationManager.requestLocationUpdates(
+                LocationManager.NETWORK_PROVIDER,
+                5000L,
+                10f,
+                this
+            )
+        }
+
+        if (activeSource == NavSource.GMAPS && GoogleMapsNotificationListener.liveNavState.value != null) {
+            serviceScope.launch {
+                emitGmapsMirrorUpdate(_lastLocation.value, lastValidHeadingDeg, speedKmh = 0)
+            }
         }
         return START_STICKY
     }
@@ -201,44 +255,107 @@ class NavigationForegroundService : Service(), LocationListener {
         val userGeo = GeoPointD(location.latitude, location.longitude)
         _lastLocation.value = userGeo
 
-        val headingDeg = if (location.hasBearing()) location.bearing.toDouble() else 0.0
+        val prevPos = prevTripPos
+        val movedMeters = if (prevPos != null) VectorProjector.haversineMeters(prevPos, userGeo) else 0.0
+        val headingDeg = when {
+            location.hasBearing() && (!location.hasSpeed() || location.speed >= 1.0f) -> {
+                lastValidHeadingDeg = location.bearing.toDouble()
+                lastValidHeadingDeg
+            }
+            prevPos != null && movedMeters >= 3.0 -> {
+                lastValidHeadingDeg = computeBearingDeg(prevPos, userGeo)
+                lastValidHeadingDeg
+            }
+            else -> lastValidHeadingDeg
+        }
         val speedKmh = if (location.hasSpeed()) (location.speed * 3.6).roundToInt() else 0
+        lastKnownSpeedKmh = speedKmh
 
-        // Akumulasi statistik perjalanan
-        prevTripPos?.let { prev ->
-            val seg = VectorProjector.haversineMeters(prev, userGeo)
-            if (seg in 1.5..250.0) tripDistanceM += seg
+        if (movedMeters in 1.5..250.0) {
+            tripDistanceM += movedMeters
         }
         prevTripPos = userGeo
         if (speedKmh > tripMaxSpeedKmh) tripMaxSpeedKmh = speedKmh
 
         serviceScope.launch {
-            val contextBundle = roadFetcher.getNearbyContext(userGeo, radiusMeters = 550)
-            val speedLimitKmh = roadFetcher.resolveSpeedLimitNear(userGeo, contextBundle.ways)
-            val cameraAhead = roadFetcher.findNearestCameraAhead(userGeo, headingDeg, contextBundle.cameras)
-            val isNight = resolveNightTheme()
-
-            if (cameraAhead != null) {
-                voiceGuidance.announceSpeedCamera(cameraAhead.first, cameraAhead.second)
-            }
-
-            val packet = if (activeSource == NavSource.GMAPS) {
-                buildGmapsMirrorPacket(userGeo, headingDeg, speedKmh, speedLimitKmh, isNight, cameraAhead, contextBundle)
+            if (activeSource == NavSource.GMAPS) {
+                emitGmapsMirrorUpdate(userGeo, headingDeg, speedKmh)
             } else {
-                buildOsmRoutePacket(userGeo, headingDeg, speedKmh, speedLimitKmh, isNight, cameraAhead, contextBundle)
-            }
+                val contextBundle = roadFetcher.getNearbyContext(userGeo, radiusMeters = 550)
+                val speedLimitKmh = roadFetcher.resolveSpeedLimitNear(userGeo, contextBundle.ways)
+                val cameraAhead = roadFetcher.findNearestCameraAhead(userGeo, headingDeg, contextBundle.cameras)
+                val isNight = resolveNightTheme()
 
-            if (packet != null) {
-                _lastPacket.value = packet
-                val compactJson = packet.toCompactJson(maxBytes = 960)
-                _lastPacketJson.value = compactJson
-                wearBridge.sendJsonPayload(compactJson)
-                val camTag = if (cameraAhead != null) " · ETLE ${cameraAhead.first}m" else ""
-                updateNotification(
-                    "${packet.distanceToTurnMeters} m · ${packet.streetName} (${packet.speedKmh}/${packet.speedLimitKmh} km/h$camTag)"
+                if (cameraAhead != null) {
+                    voiceGuidance.announceSpeedCamera(cameraAhead.first, cameraAhead.second)
+                }
+
+                val packet = buildOsmRoutePacket(
+                    userGeo, headingDeg, speedKmh, speedLimitKmh, isNight, cameraAhead, contextBundle
                 )
+                if (packet != null) {
+                    dispatchPacket(packet, cameraAhead)
+                }
             }
         }
+    }
+
+    private suspend fun emitGmapsMirrorUpdate(
+        userGeo: GeoPointD?,
+        headingDeg: Double,
+        speedKmh: Int
+    ) {
+        val contextBundle = if (userGeo != null) {
+            roadFetcher.getNearbyContext(userGeo, radiusMeters = 550)
+        } else {
+            RoadContextBundle(emptyList(), emptyList())
+        }
+        val speedLimitKmh = if (userGeo != null) {
+            roadFetcher.resolveSpeedLimitNear(userGeo, contextBundle.ways)
+        } else {
+            50
+        }
+        val cameraAhead = if (userGeo != null) {
+            roadFetcher.findNearestCameraAhead(userGeo, headingDeg, contextBundle.cameras)
+        } else {
+            null
+        }
+        val isNight = resolveNightTheme()
+
+        if (cameraAhead != null) {
+            voiceGuidance.announceSpeedCamera(cameraAhead.first, cameraAhead.second)
+        }
+
+        val packet = buildGmapsMirrorPacket(
+            userGeo = userGeo ?: GeoPointD(0.0, 0.0),
+            headingDeg = headingDeg,
+            speedKmh = speedKmh,
+            speedLimitKmh = speedLimitKmh,
+            isNight = isNight,
+            cameraAhead = cameraAhead,
+            bundle = contextBundle
+        )
+        dispatchPacket(packet, cameraAhead)
+    }
+
+    private fun dispatchPacket(packet: WatchNavPacket, cameraAhead: Pair<Int, Int>?) {
+        _lastPacket.value = packet
+        val compactJson = packet.toCompactJson(maxBytes = 960)
+        _lastPacketJson.value = compactJson
+        wearBridge.sendJsonPayload(compactJson)
+        val camTag = if (cameraAhead != null) " · ETLE ${cameraAhead.first}m" else ""
+        updateNotification(
+            "${packet.distanceToTurnMeters} m · ${packet.streetName} (${packet.speedKmh}/${packet.speedLimitKmh} km/h$camTag)"
+        )
+    }
+
+    private fun computeBearingDeg(from: GeoPointD, to: GeoPointD): Double {
+        val lat1 = Math.toRadians(from.lat)
+        val lat2 = Math.toRadians(to.lat)
+        val dLon = Math.toRadians(to.lon - from.lon)
+        val y = sin(dLon) * cos(lat2)
+        val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+        return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
     }
 
     private suspend fun buildOsmRoutePacket(
@@ -263,6 +380,11 @@ class NavigationForegroundService : Service(), LocationListener {
             offRouteCount = 0
         }
 
+        if (currentStepIdx == 0 && route.steps.size > 1) {
+            currentStepIdx = 1
+        }
+        currentStepIdx = currentStepIdx.coerceIn(0, route.steps.lastIndex)
+
         while (currentStepIdx < route.steps.lastIndex) {
             val distToCurr = VectorProjector.haversineMeters(userGeo, route.steps[currentStepIdx].location)
             if (distToCurr < 22.0) {
@@ -276,8 +398,16 @@ class NavigationForegroundService : Service(), LocationListener {
         val step = route.steps[currentStepIdx]
         val nextStep = route.steps.getOrNull(currentStepIdx + 1)
         val distToTurn = VectorProjector.haversineMeters(userGeo, step.location).roundToInt()
-        val remainingMeters = (distToTurn + route.steps.drop(currentStepIdx + 1).sumOf { it.distanceMeters }).roundToInt()
-        val remainingSec = route.steps.drop(currentStepIdx).sumOf { it.durationSeconds }
+        // In OSRM, step[k] holds distance/duration after turn k; step[k-1] leads into turn k.
+        val remainingAfterTurnM = route.steps.drop(currentStepIdx).sumOf { it.distanceMeters }
+        val remainingMeters = (distToTurn + remainingAfterTurnM).roundToInt()
+        val prevStep = route.steps.getOrNull(currentStepIdx - 1)
+        val currentLegSec = if (prevStep != null && prevStep.distanceMeters > 1.0) {
+            prevStep.durationSeconds * (distToTurn / prevStep.distanceMeters).coerceIn(0.0, 1.0)
+        } else {
+            0.0
+        }
+        val remainingSec = currentLegSec + route.steps.drop(currentStepIdx).sumOf { it.durationSeconds }
         val etaMin = (remainingSec / 60.0).roundToInt().coerceAtLeast(1)
         val arrivalClock = formatArrivalClock(etaMin)
 
@@ -348,7 +478,7 @@ class NavigationForegroundService : Service(), LocationListener {
             if (freshRoute != null) {
                 activeOsmRoute = freshRoute
                 offlineCache.saveRoute(freshRoute)
-                currentStepIdx = 0
+                currentStepIdx = if (freshRoute.steps.size > 1) 1 else 0
                 lastHapStage = 0
             }
             isReroutingNow = false
@@ -491,7 +621,7 @@ class NavigationForegroundService : Service(), LocationListener {
             wearBridge.sendIdle(activeSource.wireValue)
         }
 
-        wearBridge.release()
+        // Keep shared WearEngineBridge singleton active for MainActivity.
         voiceGuidance.release()
         serviceScope.cancel()
     }

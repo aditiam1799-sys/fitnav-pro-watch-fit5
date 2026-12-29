@@ -7,10 +7,9 @@ import com.fitnav.pro.model.SpeedCameraNode
 import com.fitnav.pro.protocol.VectorProjector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import kotlin.math.cos
 import kotlin.math.sin
@@ -48,7 +47,7 @@ class OverpassRoadFetcher(
         val req = Request.Builder()
             .url(endpoint)
             .header("User-Agent", "FitNavPro-HuaweiWatchFit5/3.0")
-            .post("data=$query".toRequestBody("application/x-www-form-urlencoded".toMediaType()))
+            .post(FormBody.Builder().add("data", query).build())
             .build()
 
         runCatching {

@@ -35,8 +35,23 @@ class OsrmRouter(
         if (waypoints.size < 2) return@withContext null
 
         val coordPath = waypoints.joinToString(";") { "${it.lon},${it.lat}" }
-        val excludeParam = if (profile.excludeMotorway) "&exclude=motorway" else ""
-        val url = "$baseUrl/route/v1/${profile.osrmProfile}/$coordPath" +
+        if (profile.excludeMotorway) {
+            val noToll = requestOsrmRoute(coordPath, profile.osrmProfile, excludeMotorway = true)
+            if (noToll != null) return@withContext noToll
+            // Public OSRM servers often reject exclude=motorway; fall back and flag it.
+            return@withContext requestOsrmRoute(coordPath, profile.osrmProfile, excludeMotorway = false)
+                ?.copy(tollExclusionApplied = false)
+        }
+        requestOsrmRoute(coordPath, profile.osrmProfile, excludeMotorway = false)
+    }
+
+    private fun requestOsrmRoute(
+        coordPath: String,
+        osrmProfile: String,
+        excludeMotorway: Boolean
+    ): NavRoute? = runCatching {
+        val excludeParam = if (excludeMotorway) "&exclude=motorway" else ""
+        val url = "$baseUrl/route/v1/$osrmProfile/$coordPath" +
             "?overview=full&geometries=geojson&steps=true$excludeParam"
 
         val req = Request.Builder()
@@ -45,10 +60,10 @@ class OsrmRouter(
             .build()
 
         client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return@withContext null
+            if (!resp.isSuccessful) return@use null
             val root = JSONObject(resp.body?.string().orEmpty())
-            val routes = root.optJSONArray("routes") ?: return@withContext null
-            if (routes.length() == 0) return@withContext null
+            val routes = root.optJSONArray("routes") ?: return@use null
+            if (routes.length() == 0) return@use null
 
             val routeObj = routes.getJSONObject(0)
             val coords = routeObj.getJSONObject("geometry").getJSONArray("coordinates")
@@ -63,12 +78,15 @@ class OsrmRouter(
             if (legs != null) {
                 for (l in 0 until legs.length()) {
                     val steps = legs.getJSONObject(l).optJSONArray("steps") ?: continue
+                    var prevStepLanes: String? = null
                     for (s in 0 until steps.length()) {
                         val stepObj = steps.getJSONObject(s)
                         val maneuverObj = stepObj.getJSONObject("maneuver")
                         val locArr = maneuverObj.getJSONArray("location")
                         val street = stepObj.optString("name").ifBlank { "Jalan tanpa nama" }
-                        val lanes = extractLaneGuidance(stepObj.optJSONArray("intersections"))
+                        val intersections = stepObj.optJSONArray("intersections")
+                        val approachLanes = prevStepLanes ?: extractLaneGuidance(intersections, useLast = false)
+                        prevStepLanes = extractLaneGuidance(intersections, useLast = true)
                         stepsOut.add(
                             RouteStep(
                                 maneuver = mapOsrmManeuver(
@@ -82,7 +100,7 @@ class OsrmRouter(
                                     lat = locArr.getDouble(1),
                                     lon = locArr.getDouble(0)
                                 ),
-                                laneGuidance = lanes
+                                laneGuidance = approachLanes
                             )
                         )
                     }
@@ -93,14 +111,16 @@ class OsrmRouter(
                 geometry = geometry,
                 steps = stepsOut,
                 totalDistanceMeters = routeObj.optDouble("distance", 0.0),
-                totalDurationSeconds = routeObj.optDouble("duration", 0.0)
+                totalDurationSeconds = routeObj.optDouble("duration", 0.0),
+                tollExclusionApplied = true
             )
         }
-    }
+    }.getOrNull()
 
-    private fun extractLaneGuidance(intersections: JSONArray?): String? {
+    private fun extractLaneGuidance(intersections: JSONArray?, useLast: Boolean): String? {
         if (intersections == null || intersections.length() == 0) return null
-        val lanes = intersections.getJSONObject(0).optJSONArray("lanes") ?: return null
+        val idx = if (useLast) intersections.length() - 1 else 0
+        val lanes = intersections.getJSONObject(idx).optJSONArray("lanes") ?: return null
         if (lanes.length() < 2) return null
 
         val tokens = ArrayList<String>(lanes.length())

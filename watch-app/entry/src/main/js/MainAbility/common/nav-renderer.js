@@ -1,14 +1,7 @@
 /**
- * FitNav Pro v3 — Vector Map, Lane Guidance, ETLE Camera, Compass & HUD Renderer
+ * FitNav Pro v3: Vector Map, Lane Guidance, ETLE Camera, Compass & HUD Renderer
  * Target: Huawei Watch Fit 5 Pro (408 x 480 px AMOLED LTPO)
- * 100% kompatibel dengan ArkUI Lite Canvas2D (JerryScript / ES5.1-safe).
- *
- * 5 Mode Tampilan:
- *   0 = 1. Peta Penuh    (Gelap AMOLED, hemat baterai)
- *   1 = 2. Peta Terang   (Kontras tinggi siang hari 3000 nits)
- *   2 = 3. Panah Besar   (Khusus motor + mini-map)
- *   3 = 4. GNavi Pro     (Otomatis Siang/Malam, ETA+jam tiba, batas kecepatan, lane bar, ETLE, tombol X)
- *   4 = 5. HUD Minimal   (Hitam pekat AMOLED hemat baterai maksimum untuk touring jauh)
+ * Compatible with ArkUI Lite Canvas2D (JerryScript / ES5.1-safe).
  */
 
 export var WATCH_W = 408;
@@ -30,82 +23,82 @@ export var MODE_NAMES = [
 
 export var THEMES = {
   dark: {
-    bg: '#080D16',
-    roadCasing: '#131D2E',
-    roadFill: '#24344D',
+    bg: '#070B12',
+    roadCasing: '#121B2B',
+    roadFill: '#223149',
     traveledFill: '#475569',
-    routeGlow: '#1D4ED8',
-    routeFill: '#3B82F6',
-    turnRing: '#080D16',
-    turnDot: '#FACC15',
+    routeGlow: '#1742B8',
+    routeFill: '#2E7BFF',
+    turnRing: '#070B12',
+    turnDot: '#FFB020',
     userOuter: '#FFFFFF',
-    userInner: '#2563EB',
-    cardBg: '#0D1422',
-    cardBorder: '#1E293B',
-    arrowColor: '#22C55E',
-    divider: '#1E293B'
+    userInner: '#1E5EFF',
+    cardBg: '#0E141F',
+    cardBorder: '#243044',
+    arrowColor: '#12D678',
+    divider: '#222F42'
   },
   light: {
-    bg: '#E8EEF6',
-    roadCasing: '#CBD5E1',
+    bg: '#EAEFF5',
+    roadCasing: '#C7D2E0',
     roadFill: '#FFFFFF',
     traveledFill: '#94A3B8',
     routeGlow: '#93C5FD',
-    routeFill: '#2563EB',
+    routeFill: '#1A56DB',
     turnRing: '#FFFFFF',
-    turnDot: '#F59E0B',
+    turnDot: '#D97706',
     userOuter: '#FFFFFF',
-    userInner: '#1D4ED8',
+    userInner: '#1A56DB',
     cardBg: '#FFFFFF',
     cardBorder: '#CBD5E1',
-    arrowColor: '#2563EB',
+    arrowColor: '#1A56DB',
     divider: '#CBD5E1'
   },
   bigArrow: {
     topBg: '#000000',
-    bg: '#0A101D',
-    roadCasing: '#152033',
-    roadFill: '#263650',
+    bg: '#080C14',
+    roadCasing: '#141E30',
+    roadFill: '#25354E',
     traveledFill: '#475569',
-    routeGlow: '#1D4ED8',
-    routeFill: '#3B82F6',
-    turnRing: '#0A101D',
-    turnDot: '#FACC15',
+    routeGlow: '#1742B8',
+    routeFill: '#2E7BFF',
+    turnRing: '#080C14',
+    turnDot: '#FFB020',
     userOuter: '#FFFFFF',
-    userInner: '#2563EB',
-    arrowColor: '#22C55E',
-    divider: '#1E293B'
+    userInner: '#1E5EFF',
+    arrowColor: '#12D678',
+    divider: '#1F2C3F'
   },
   gnaviDay: {
-    bg: '#ECEFF4',
-    roadCasing: '#D1D8E3',
+    bg: '#EEF2F7',
+    roadCasing: '#CBD5E1',
     roadFill: '#FFFFFF',
     traveledFill: '#94A3B8',
-    routeGlow: '#1E40AF',
-    routeFill: '#2563EB',
+    routeGlow: '#1D4ED8',
+    routeFill: '#1E5EFF',
     turnRing: '#FFFFFF',
-    turnDot: '#FACC15',
+    turnDot: '#FFB020',
     userOuter: '#FFFFFF',
-    userInner: '#1D4ED8',
-    dockBg: '#11161F',
-    dockBorder: '#273142',
-    pillBg: '#181E29',
+    userInner: '#1A56DB',
+    dockBg: '#0E131B',
+    dockBorder: '#273449',
+    pillBg: '#121822',
     arrowColor: '#FFFFFF'
   },
   gnaviNight: {
-    bg: '#090E1A',
-    roadCasing: '#141E30',
-    roadFill: '#25354F',
+    bg: '#070B12',
+    roadCasing: '#131D2E',
+    roadFill: '#23334B',
     traveledFill: '#475569',
-    routeGlow: '#1D4ED8',
-    routeFill: '#3B82F6',
-    turnRing: '#090E1A',
-    turnDot: '#FACC15',
+    routeGlow: '#1742B8',
+    routeFill: '#2E7BFF',
+    turnRing: '#070B12',
+    turnDot: '#FFB020',
     userOuter: '#FFFFFF',
-    userInner: '#2563EB',
-    dockBg: '#0D131E',
+    userInner: '#1E5EFF',
+    dockBg: '#0B1018',
     dockBorder: '#233046',
-    pillBg: '#111827',
+    pillBg: '#101620',
     arrowColor: '#FFFFFF'
   }
 };
@@ -186,7 +179,7 @@ function drawPolyline(ctx, pts, scaleY, offsetY) {
 }
 
 function drawArrowHead(ctx, tipX, tipY, angle, headLen) {
-  var spread = 0.58;
+  var spread = 0.56;
   ctx.beginPath();
   ctx.moveTo(tipX, tipY);
   ctx.lineTo(tipX - headLen * Math.cos(angle - spread), tipY - headLen * Math.sin(angle - spread));
@@ -213,7 +206,7 @@ export function drawManeuverIcon(ctx, code, cx, cy, size, color) {
     ctx.lineTo(cx + s * 0.35, cy - s * 0.05);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#080D16';
+    ctx.fillStyle = '#070B12';
     ctx.beginPath();
     ctx.arc(cx, cy - s * 0.25, s * 0.18, 0, Math.PI * 2, false);
     ctx.fill();
@@ -289,8 +282,7 @@ export function drawManeuverIcon(ctx, code, cx, cy, size, color) {
 }
 
 /**
- * Menggambar Lane Guidance Bar (penunjuk lajur) dari string ringkas mis. "L|S|R*".
- * Lajur bertanda '*' menyala hijau terang, lajur lain redup.
+ * Renders Lane Guidance pill from compact tokens like "L|S|R*".
  */
 export function drawLaneGuidanceBar(ctx, laneStr, centerX, topY) {
   if (!laneStr || typeof laneStr !== 'string') {
@@ -302,16 +294,16 @@ export function drawLaneGuidanceBar(ctx, laneStr, centerX, topY) {
     return;
   }
 
-  var cellW = 36;
+  var cellW = 38;
   var padX = 10;
   var boxW = count * cellW + padX * 2;
-  var boxH = 38;
+  var boxH = 40;
   var startX = Math.round(centerX - boxW / 2);
 
-  drawRoundedRect(ctx, startX, topY, boxW, boxH, 12);
-  ctx.fillStyle = '#111827';
+  drawRoundedRect(ctx, startX, topY, boxW, boxH, 14);
+  ctx.fillStyle = '#0D131C';
   ctx.fill();
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = '#2A374C';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
@@ -323,40 +315,52 @@ export function drawLaneGuidanceBar(ctx, laneStr, centerX, topY) {
     var cy = topY + boxH / 2;
 
     if (i > 0) {
-      ctx.strokeStyle = '#263248';
+      ctx.strokeStyle = '#212D40';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(startX + padX + i * cellW, topY + 6);
-      ctx.lineTo(startX + padX + i * cellW, topY + boxH - 6);
+      ctx.moveTo(startX + padX + i * cellW, topY + 7);
+      ctx.lineTo(startX + padX + i * cellW, topY + boxH - 7);
       ctx.stroke();
     }
 
-    drawManeuverIcon(ctx, code || 'S', cx, cy, 20, isActive ? '#22C55E' : '#475569');
+    drawManeuverIcon(ctx, code || 'S', cx, cy, 21, isActive ? '#12D678' : '#4B5B73');
   }
 }
 
 /**
- * Menggambar indikator kompas bundar kecil di pojok kanan atas peta dengan jarum Utara merah.
+ * Renders precision dial compass with cardinal ticks and dual-tone North/South needle.
  */
 function drawCompassBadge(ctx, cx, cy, headingDeg) {
-  ctx.fillStyle = '#181E29';
+  ctx.fillStyle = '#111722';
   ctx.beginPath();
-  ctx.arc(cx, cy, 21, 0, Math.PI * 2, false);
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2, false);
   ctx.fill();
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = '#2B3A50';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, 21, 0, Math.PI * 2, false);
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2, false);
   ctx.stroke();
 
-  // Jarum Utara (berputar berlawanan heading agar selalu menunjuk Utara sejati)
+  // Four subtle cardinal ticks around inner bezel
+  ctx.strokeStyle = '#3B4C66';
+  ctx.lineWidth = 1.5;
+  var t;
+  for (t = 0; t < 4; t++) {
+    var a = t * Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
+    ctx.lineTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+    ctx.stroke();
+  }
+
+  // North needle rotates counter to heading so it points true North
   var rad = (-(headingDeg || 0) - 90) * Math.PI / 180;
-  var nx = cx + Math.cos(rad) * 14;
-  var ny = cy + Math.sin(rad) * 14;
+  var nx = cx + Math.cos(rad) * 13;
+  var ny = cy + Math.sin(rad) * 13;
   var sx = cx - Math.cos(rad) * 10;
   var sy = cy - Math.sin(rad) * 10;
 
-  ctx.strokeStyle = '#EF4444';
+  ctx.strokeStyle = '#E53935';
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -364,68 +368,82 @@ function drawCompassBadge(ctx, cx, cy, headingDeg) {
   ctx.lineTo(nx, ny);
   ctx.stroke();
 
-  ctx.strokeStyle = '#94A3B8';
+  ctx.strokeStyle = '#8A9BB3';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.lineTo(sx, sy);
   ctx.stroke();
+
+  ctx.fillStyle = '#F3F6FA';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2.5, 0, Math.PI * 2, false);
+  ctx.fill();
 }
 
 function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
   if (vehType === 1) {
+    // Car silhouette with windshield, roof, and tail light strip
     drawRoundedRect(ctx, ux - 13, uy - 24, 26, 48, 9);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
-    ctx.strokeStyle = '#334155';
+    ctx.strokeStyle = '#263244';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     drawRoundedRect(ctx, ux - 9, uy - 12, 18, 9, 3);
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = '#182232';
     ctx.fill();
-    drawRoundedRect(ctx, ux - 8, uy + 8, 16, 7, 3);
+    drawRoundedRect(ctx, ux - 8, uy + 7, 16, 6, 3);
     ctx.fillStyle = '#334155';
     ctx.fill();
+    ctx.fillStyle = '#E53935';
+    ctx.fillRect(ux - 9, uy + 19, 18, 3);
     return;
   }
 
   if (vehType === 2) {
-    ctx.strokeStyle = '#1E293B';
+    // Motorcycle silhouette with handlebars, fairing body, headlight, and rider helmet
+    ctx.strokeStyle = '#182232';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(ux - 14, uy - 8);
-    ctx.lineTo(ux + 14, uy - 8);
+    ctx.moveTo(ux - 15, uy - 8);
+    ctx.lineTo(ux + 15, uy - 8);
     ctx.stroke();
 
-    drawRoundedRect(ctx, ux - 7, uy - 20, 14, 40, 6);
+    drawRoundedRect(ctx, ux - 7, uy - 21, 14, 42, 6);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
-    ctx.strokeStyle = '#2563EB';
+    ctx.strokeStyle = '#1E5EFF';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#2563EB';
+    ctx.fillStyle = '#FFB020';
     ctx.beginPath();
-    ctx.arc(ux, uy - 2, 6, 0, Math.PI * 2, false);
+    ctx.arc(ux, uy - 16, 3, 0, Math.PI * 2, false);
+    ctx.fill();
+
+    ctx.fillStyle = '#1E5EFF';
+    ctx.beginPath();
+    ctx.arc(ux, uy - 1, 6, 0, Math.PI * 2, false);
     ctx.fill();
     return;
   }
 
   ctx.fillStyle = theme.userOuter;
   ctx.beginPath();
-  ctx.arc(ux, uy, 17, 0, Math.PI * 2, false);
+  ctx.arc(ux, uy, 18, 0, Math.PI * 2, false);
   ctx.fill();
   ctx.strokeStyle = theme.userInner;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(ux, uy, 17, 0, Math.PI * 2, false);
+  ctx.arc(ux, uy, 18, 0, Math.PI * 2, false);
   ctx.stroke();
 
   ctx.fillStyle = theme.userInner;
   ctx.beginPath();
-  ctx.moveTo(ux, uy - 10);
+  ctx.moveTo(ux, uy - 11);
   ctx.lineTo(ux + 8, uy + 8);
   ctx.lineTo(ux, uy + 4);
   ctx.lineTo(ux - 8, uy + 8);
@@ -437,9 +455,9 @@ function drawSpeedLimitWidget(ctx, cx, topY, speedKmh, limitKmh) {
   var isOver = (typeof limitKmh === 'number' && limitKmh > 0 && speedKmh > limitKmh);
 
   drawRoundedRect(ctx, cx - 36, topY - 36, 72, 146, 36);
-  ctx.fillStyle = '#1E2530';
+  ctx.fillStyle = '#111722';
   ctx.fill();
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = isOver ? '#D92D20' : '#293548';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
@@ -447,14 +465,14 @@ function drawSpeedLimitWidget(ctx, cx, topY, speedKmh, limitKmh) {
   ctx.beginPath();
   ctx.arc(cx, topY, 29, 0, Math.PI * 2, false);
   ctx.fill();
-  ctx.strokeStyle = '#DC2626';
-  ctx.lineWidth = 6.5;
+  ctx.strokeStyle = '#D92D20';
+  ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.arc(cx, topY, 26, 0, Math.PI * 2, false);
   ctx.stroke();
 
   var spdY = topY + 72;
-  ctx.fillStyle = isOver ? '#DC2626' : '#2563EB';
+  ctx.fillStyle = isOver ? '#D92D20' : '#1E5EFF';
   ctx.beginPath();
   ctx.arc(cx, spdY, 30, 0, Math.PI * 2, false);
   ctx.fill();
@@ -494,7 +512,7 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
   ctx.lineJoin = 'round';
 
   ctx.strokeStyle = theme.roadCasing;
-  ctx.lineWidth = mapHeight < 280 ? 11 : 18;
+  ctx.lineWidth = mapHeight < 280 ? 11 : 19;
   for (i = 0; i < roads.length; i++) {
     drawPolyline(ctx, roads[i], scaleY, offsetY);
   }
@@ -526,7 +544,7 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
     }
     var activePts = ahead.length >= 4 ? ahead : route;
     ctx.strokeStyle = theme.routeGlow;
-    ctx.lineWidth = mapHeight < 280 ? 13 : 19;
+    ctx.lineWidth = mapHeight < 280 ? 13 : 20;
     drawPolyline(ctx, activePts, scaleY, offsetY);
 
     ctx.strokeStyle = theme.routeFill;
@@ -556,7 +574,7 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
 }
 
 /**
- * Render satu frame penuh layar Watch Fit 5 Pro (408 x 480).
+ * Renders one full frame for Watch Fit 5 Pro (408 x 480).
  */
 export function renderNavFrame(ctx, navData, mode) {
   if (!ctx) {
@@ -570,66 +588,66 @@ export function renderNavFrame(ctx, navData, mode) {
   var hdg = (typeof navData.hdg === 'number') ? navData.hdg : 0;
   var isNight = (navData.nt === 1);
 
-  // === MODE 4: HUD MINIMAL (AMOLED Hitam Pekat — Hemat Baterai Maksimum) ===
+  // Mode 4: HUD Minimal (Pitch-black AMOLED for maximum touring battery life)
   if (activeMode === MODE_HUD_MINIMAL) {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, WATCH_W, WATCH_H);
 
-    // Top ETA pill outline
     drawRoundedRect(ctx, 48, 16, 312, 40, 20);
-    ctx.fillStyle = '#0D131E';
+    ctx.fillStyle = '#0D131C';
     ctx.fill();
-    ctx.strokeStyle = '#1E293B';
+    ctx.strokeStyle = '#243044';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Panah manuver raksasa di tengah atas
-    drawManeuverIcon(ctx, navData.m || 'R', WATCH_W / 2, 134, 108, '#22C55E');
-
-    // Widget batas kecepatan & speedometer compact di kiri
+    drawManeuverIcon(ctx, navData.m || 'R', WATCH_W / 2, 134, 108, '#12D678');
     drawSpeedLimitWidget(ctx, 52, 148, spd, lim);
-
-    // Kompas di kanan
     drawCompassBadge(ctx, 356, 118, hdg);
 
-    // Lane guidance bar di bawah teks jalan
     if (navData.ln) {
       drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2, 344);
     }
 
-    // Tombol Mute & Stop bulat di pojok bawah
-    ctx.fillStyle = '#181E29';
+    ctx.fillStyle = '#151D2B';
     ctx.beginPath();
     ctx.arc(62, 434, 24, 0, Math.PI * 2, false);
     ctx.fill();
+    ctx.strokeStyle = '#2A374C';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(62, 434, 24, 0, Math.PI * 2, false);
+    ctx.stroke();
+
+    ctx.fillStyle = '#151D2B';
     ctx.beginPath();
     ctx.arc(346, 434, 24, 0, Math.PI * 2, false);
     ctx.fill();
+    ctx.strokeStyle = '#2A374C';
+    ctx.beginPath();
+    ctx.arc(346, 434, 24, 0, Math.PI * 2, false);
+    ctx.stroke();
     return;
   }
 
-  // === MODE 3: GNAVI PRO (Auto Siang / Malam) ===
+  // Mode 3: GNavi Pro (Auto Day / Night)
   if (activeMode === MODE_GNAVI_PRO) {
     var gt = isNight ? THEMES.gnaviNight : THEMES.gnaviDay;
     drawMapLayer(ctx, navData, gt, 0, 380, true);
 
-    // Top Floating Pill: ETA · Jarak · Jam Tiba
     drawRoundedRect(ctx, 46, 16, 316, 42, 21);
     ctx.fillStyle = gt.pillBg;
     ctx.fill();
+    ctx.strokeStyle = '#263244';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    // Kompas kanan atas
     drawCompassBadge(ctx, 366, 94, hdg);
-
-    // Left Floating Capsule: Rambu Batas Kecepatan + Speedometer
     drawSpeedLimitWidget(ctx, 54, 152, spd, lim);
 
-    // Lane Guidance Bar melayang tepat di atas dock gelap
     if (navData.ln) {
-      drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 308);
+      drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 306);
     }
 
-    // Bottom Solid Dark Dock
     drawRoundedRect(ctx, 0, 354, WATCH_W, 136, 26);
     ctx.fillStyle = gt.dockBg;
     ctx.fill();
@@ -637,21 +655,30 @@ export function renderNavFrame(ctx, navData, mode) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Panah putih di dock bawah
     drawManeuverIcon(ctx, navData.m || 'R', 112, 396, 46, gt.arrowColor);
 
-    // Lingkaran tombol Mute (kiri dock) & tombol X Stop (kanan dock)
-    ctx.fillStyle = '#252E3D';
+    ctx.fillStyle = '#1A2332';
     ctx.beginPath();
     ctx.arc(44, 404, 22, 0, Math.PI * 2, false);
     ctx.fill();
+    ctx.strokeStyle = '#2E3C52';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(44, 404, 22, 0, Math.PI * 2, false);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1A2332';
     ctx.beginPath();
     ctx.arc(362, 404, 24, 0, Math.PI * 2, false);
     ctx.fill();
+    ctx.strokeStyle = '#2E3C52';
+    ctx.beginPath();
+    ctx.arc(362, 404, 24, 0, Math.PI * 2, false);
+    ctx.stroke();
     return;
   }
 
-  // === MODE 2: PANAH BESAR (Motor Quick-Glance) ===
+  // Mode 2: Big Arrow (Rider Quick-Glance)
   if (activeMode === MODE_BIG_ARROW) {
     var bt = THEMES.bigArrow;
     ctx.fillStyle = bt.topBg;
@@ -666,15 +693,15 @@ export function renderNavFrame(ctx, navData, mode) {
     }
 
     drawRoundedRect(ctx, 64, 430, 280, 38, 19);
-    ctx.fillStyle = '#0B111E';
+    ctx.fillStyle = '#0B1018';
     ctx.fill();
-    ctx.strokeStyle = '#1E293B';
+    ctx.strokeStyle = '#243044';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     return;
   }
 
-  // === MODE 0 (Peta Penuh Gelap) & MODE 1 (Peta Terang) ===
+  // Mode 0 (Dark Full) & Mode 1 (Light Full)
   var theme = (activeMode === MODE_LIGHT_FULL) ? THEMES.light : THEMES.dark;
   drawMapLayer(ctx, navData, theme, 0, WATCH_H, false);
 
@@ -690,7 +717,7 @@ export function renderNavFrame(ctx, navData, mode) {
   drawCompassBadge(ctx, 366, 164, hdg);
 
   if (navData.ln) {
-    drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 376);
+    drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 374);
   }
 
   drawRoundedRect(ctx, 48, 424, 312, 40, 20);

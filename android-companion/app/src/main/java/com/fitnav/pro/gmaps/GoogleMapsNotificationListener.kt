@@ -33,6 +33,15 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             pattern = """(\d+)\s*(mnt|menit|min|mins|hr|jam)\b""",
             option = RegexOption.IGNORE_CASE
         )
+        // Strip arrival clock text such as "Tiba 18.20" before checking for ARRIVE maneuvers.
+        private val ARRIVAL_CLOCK_REGEX = Regex(
+            pattern = """\b(?:tiba|eta|arrives?|arrival)\s*(?:pukul\s*|at\s*)?\d{1,2}[:.]\d{2}\b""",
+            option = RegexOption.IGNORE_CASE
+        )
+        private val ETA_SUMMARY_REGEX = Regex(
+            pattern = """^\d+\s*(?:mnt|menit|min|mins|hr|jam)\b""",
+            option = RegexOption.IGNORE_CASE
+        )
 
         fun parseNotificationText(
             title: String,
@@ -49,7 +58,8 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                 ?: distToTurn
 
             val etaMin = extractEtaMinutes("$subText $text") ?: 1
-            val maneuver = inferManeuver("$title $text")
+            val maneuverSource = ARRIVAL_CLOCK_REGEX.replace("$title $text", " ")
+            val maneuver = inferManeuver(maneuverSource)
 
             val cleanedStreet = cleanStreetName(title, text)
 
@@ -88,7 +98,13 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         private fun inferManeuver(raw: String): ManeuverCode {
             val s = raw.lowercase(Locale.ROOT)
             return when {
-                s.contains("sampai") || s.contains("tiba") || s.contains("arrive") || s.contains("destination") ->
+                s.contains("sampai") ||
+                    s.contains("tiba di") ||
+                    s.contains("telah tiba") ||
+                    s.contains("anda tiba") ||
+                    s.contains("arrived") ||
+                    s.contains("arrive at") ||
+                    s.contains("destination") ->
                     ManeuverCode.ARRIVE
                 s.contains("bundaran") || s.contains("roundabout") || s.contains("rotary") ->
                     ManeuverCode.ROUNDABOUT
@@ -112,15 +128,20 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         }
 
         private fun cleanStreetName(title: String, text: String): String {
-            // Pilih teks yang paling terlihat seperti nama jalan
+            val textLooksLikeEta = text.isBlank() ||
+                ARRIVAL_CLOCK_REGEX.containsMatchIn(text) ||
+                ETA_SUMMARY_REGEX.containsMatchIn(text.trim()) ||
+                text.contains("eta", ignoreCase = true)
+
             val candidate = when {
-                text.isNotBlank() && !text.contains("tiba", ignoreCase = true) && !text.contains("eta", ignoreCase = true) -> text
+                !textLooksLikeEta -> text
                 title.contains("·") -> title.substringAfter("·").trim()
                 title.contains("-") -> title.substringAfter("-").trim()
                 else -> title
             }
             return candidate
                 .replace(Regex("""^(belok\s+(kiri|kanan)|turn\s+(left|right))\s+(ke|onto|toward|menuju)\s+""", RegexOption.IGNORE_CASE), "")
+                .replace(ARRIVAL_CLOCK_REGEX, "")
                 .replace(DISTANCE_REGEX, "")
                 .replace("·", "")
                 .trim()

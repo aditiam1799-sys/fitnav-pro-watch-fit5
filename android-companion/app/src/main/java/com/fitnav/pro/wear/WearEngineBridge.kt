@@ -14,21 +14,21 @@ import com.huawei.wearengine.p2p.Message
 import com.huawei.wearengine.p2p.P2pClient
 import com.huawei.wearengine.p2p.Receiver
 import com.huawei.wearengine.p2p.SendCallback
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 
 /**
- * Bridge komunikasi Bluetooth P2P 2 arah (v3 Pro) antara Android dan Huawei Watch Fit 5 Pro.
- * Mendukung sinkronisasi 5 mode tampilan, ikon kendaraan, tema siang/malam,
- * tombol Mute TTS dari jam, tombol Stop `×` dari jam, dan paket Ringkasan Perjalanan.
+ * Singleton bridge komunikasi Bluetooth P2P 2 arah (v3 Pro) antara Android dan Huawei Watch Fit 5 Pro.
+ * Dipakai bersama oleh MainActivity dan NavigationForegroundService agar hanya ada satu Receiver aktif.
  */
-class WearEngineBridge(
-    private val context: Context,
-    private val onStopRequestedFromWatch: (() -> Unit)? = null,
-    private val onMuteToggledFromWatch: ((Boolean) -> Unit)? = null
+class WearEngineBridge private constructor(
+    private val appContext: Context
 ) {
 
     data class ConnectionUiState(
@@ -40,12 +40,21 @@ class WearEngineBridge(
 
     companion object {
         private const val TAG = "FitNav-WearEngine"
+
+        @Volatile
+        private var instance: WearEngineBridge? = null
+
+        fun getInstance(context: Context): WearEngineBridge {
+            return instance ?: synchronized(this) {
+                instance ?: WearEngineBridge(context.applicationContext).also { instance = it }
+            }
+        }
     }
 
-    private val authClient by lazy { HiWear.getAuthClient(context) }
-    private val deviceClient by lazy { HiWear.getDeviceClient(context) }
+    private val authClient by lazy { HiWear.getAuthClient(appContext) }
+    private val deviceClient by lazy { HiWear.getDeviceClient(appContext) }
     private val p2pClient: P2pClient by lazy {
-        HiWear.getP2pClient(context).apply {
+        HiWear.getP2pClient(appContext).apply {
             setPeerPkgName(BuildConfig.WATCH_PKG_NAME)
             setPeerFingerPrint(BuildConfig.WATCH_FINGERPRINT)
         }
@@ -60,6 +69,12 @@ class WearEngineBridge(
     private val _watchMode = MutableStateFlow(WatchDisplayMode.GNAVI_PRO)
     val watchMode: StateFlow<WatchDisplayMode> = _watchMode.asStateFlow()
 
+    private val _isVoiceMuted = MutableStateFlow(false)
+    val isVoiceMuted: StateFlow<Boolean> = _isVoiceMuted.asStateFlow()
+
+    private val _stopRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val stopRequests: SharedFlow<Unit> = _stopRequests.asSharedFlow()
+
     private val receiver = Receiver { message ->
         val raw = message.data?.toString(StandardCharsets.UTF_8).orEmpty()
         if (raw.isBlank()) return@Receiver
@@ -73,15 +88,26 @@ class WearEngineBridge(
                     }
                     "stop" -> {
                         Log.i(TAG, "Stop navigation received from Watch Fit 5 Pro")
-                        onStopRequestedFromWatch?.invoke()
+                        _stopRequests.tryEmit(Unit)
                     }
                     "mute" -> {
                         val muted = json.optInt("muted", 0) == 1
                         Log.i(TAG, "Voice mute toggled from Watch: muted=$muted")
-                        onMuteToggledFromWatch?.invoke(muted)
+                        _isVoiceMuted.value = muted
                     }
                 }
             }
+        }
+    }
+
+    fun setVoiceMuted(muted: Boolean, notifyWatch: Boolean = true) {
+        _isVoiceMuted.value = muted
+        if (notifyWatch) {
+            val json = JSONObject().apply {
+                put("t", "cfg")
+                put("muted", if (muted) 1 else 0)
+            }.toString()
+            sendJsonPayload(json)
         }
     }
 

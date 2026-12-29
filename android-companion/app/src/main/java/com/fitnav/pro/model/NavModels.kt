@@ -109,7 +109,8 @@ data class NavRoute(
     val geometry: List<GeoPointD>,
     val steps: List<RouteStep>,
     val totalDistanceMeters: Double,
-    val totalDurationSeconds: Double
+    val totalDurationSeconds: Double,
+    val tollExclusionApplied: Boolean = true
 )
 
 data class TripSummary(

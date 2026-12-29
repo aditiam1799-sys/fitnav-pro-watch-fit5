@@ -33,29 +33,31 @@ class NominatimGeocoder(
             .header("User-Agent", "FitNavPro-HuaweiWatchFit5/1.0 (Indonesia)")
             .build()
 
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return@withContext emptyList()
-            val body = resp.body?.string().orEmpty()
-            val arr = JSONArray(body)
-            val results = ArrayList<SearchPlace>(arr.length())
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val displayName = obj.optString("display_name")
-                val shortName = obj.optString("name").ifBlank {
-                    displayName.substringBefore(",").trim()
-                }
-                results.add(
-                    SearchPlace(
-                        displayName = displayName,
-                        shortName = shortName,
-                        point = GeoPointD(
-                            lat = obj.getString("lat").toDouble(),
-                            lon = obj.getString("lon").toDouble()
+        runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptyList()
+                val body = resp.body?.string().orEmpty()
+                val arr = JSONArray(body)
+                val results = ArrayList<SearchPlace>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val displayName = obj.optString("display_name")
+                    val shortName = obj.optString("name").ifBlank {
+                        displayName.substringBefore(",").trim()
+                    }
+                    results.add(
+                        SearchPlace(
+                            displayName = displayName,
+                            shortName = shortName,
+                            point = GeoPointD(
+                                lat = obj.getString("lat").toDouble(),
+                                lon = obj.getString("lon").toDouble()
+                            )
                         )
                     )
-                )
+                }
+                results
             }
-            results
-        }
+        }.getOrElse { emptyList() }
     }
 }

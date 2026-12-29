@@ -91,6 +91,7 @@ export default {
     this.hapticTimers = [];
     this.canvasCtx = null;
     this.lastHapAt = 0;
+    this.lastActionTapMs = 0;
     this.loadSavedMode();
   },
 
@@ -214,6 +215,9 @@ export default {
       if (typeof pkt.nt === 'number' && this.navState) {
         this.navState.nt = pkt.nt;
       }
+      if (typeof pkt.muted === 'number') {
+        this.isMuted = (pkt.muted === 1);
+      }
       this.redraw();
       return;
     }
@@ -332,6 +336,8 @@ export default {
   },
 
   onToggleMute: function () {
+    // Guard prevents the parent stack onclick from also cycling display mode.
+    this.lastActionTapMs = Date.now();
     this.isMuted = !this.isMuted;
     this.modeToastText = this.isMuted ? 'Suara HP: Bisu' : 'Suara HP: Aktif';
     this.showModeToast = true;
@@ -345,6 +351,7 @@ export default {
   },
 
   onStopNavigation: function () {
+    this.lastActionTapMs = Date.now();
     this.isIdle = true;
     this.isRerouting = false;
     this.connectionStatus = 'Navigasi dihentikan dari jam';
@@ -354,6 +361,9 @@ export default {
   },
 
   onTapScreen: function () {
+    if (Date.now() - this.lastActionTapMs < 350) {
+      return;
+    }
     if (this.showTripSummary) {
       this.showTripSummary = false;
       this.isIdle = true;
