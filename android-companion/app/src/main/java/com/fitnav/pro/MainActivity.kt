@@ -1007,7 +1007,7 @@ private fun ActiveNavHudBanner(packet: WatchNavPacket) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Baseline
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "${packet.distanceToTurnMeters} m",
