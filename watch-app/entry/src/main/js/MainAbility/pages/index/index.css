@@ -1,0 +1,341 @@
+.root {
+  width: 408px;
+  height: 480px;
+  background-color: #000000;
+}
+
+.map-canvas {
+  width: 408px;
+  height: 480px;
+}
+
+/* --- Mode 0 & Mode 1 Overlay --- */
+.overlay-full {
+  width: 408px;
+  height: 480px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.header-text-box {
+  margin-top: 26px;
+  margin-left: 112px;
+  width: 264px;
+  height: 94px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.header-top-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 260px;
+}
+
+.dist-text-dark {
+  font-size: 40px;
+  color: #FFFFFF;
+}
+
+.dist-text-light {
+  font-size: 40px;
+  color: #0F172A;
+}
+
+.src-badge-dark {
+  font-size: 18px;
+  color: #60A5FA;
+}
+
+.src-badge-light {
+  font-size: 18px;
+  color: #2563EB;
+}
+
+.street-text-dark {
+  font-size: 24px;
+  color: #CBD5E1;
+  margin-top: 4px;
+  text-overflow: ellipsis;
+}
+
+.street-text-light {
+  font-size: 24px;
+  color: #334155;
+  margin-top: 4px;
+  text-overflow: ellipsis;
+}
+
+.bottom-pill-text-wrap {
+  width: 408px;
+  height: 54px;
+  margin-bottom: 14px;
+  justify-content: center;
+  align-items: center;
+}
+
+.summary-text-dark {
+  font-size: 21px;
+  color: #E2E8F0;
+}
+
+.summary-text-light {
+  font-size: 21px;
+  color: #0F172A;
+}
+
+/* --- Speed Limit + Speedometer Widget Overlay --- */
+.speed-overlay-ez {
+  position: absolute;
+  left: 22px;
+  top: 176px;
+  width: 64px;
+  height: 132px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speed-overlay-gnavi {
+  position: absolute;
+  left: 22px;
+  top: 124px;
+  width: 64px;
+  height: 132px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speed-limit-num {
+  width: 64px;
+  height: 56px;
+  font-size: 26px;
+  color: #0F172A;
+  text-align: center;
+  padding-top: 12px;
+}
+
+.speed-curr-box {
+  width: 64px;
+  height: 60px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.speed-curr-num {
+  font-size: 25px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+.speed-unit {
+  font-size: 13px;
+  color: #E2E8F0;
+  text-align: center;
+}
+
+/* --- Mode 2 (Panah Besar) Overlay --- */
+.overlay-big-arrow {
+  width: 408px;
+  height: 480px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.big-arrow-text-box {
+  margin-top: 122px;
+  width: 376px;
+  height: 124px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.big-dist-text {
+  font-size: 52px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+.big-street-text {
+  font-size: 24px;
+  color: #CBD5E1;
+  margin-top: 2px;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.big-maneuver-sub {
+  font-size: 18px;
+  color: #22C55E;
+  margin-top: 2px;
+  text-align: center;
+}
+
+.bottom-pill-big-wrap {
+  width: 408px;
+  height: 46px;
+  margin-bottom: 10px;
+  justify-content: center;
+  align-items: center;
+}
+
+/* --- Mode 3 (GNavi Pro) Overlay --- */
+.overlay-gnavi {
+  width: 408px;
+  height: 480px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gnavi-top-pill {
+  margin-top: 22px;
+  width: 300px;
+  height: 34px;
+  justify-content: center;
+  align-items: center;
+}
+
+.gnavi-top-text {
+  font-size: 21px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+.gnavi-next-chip {
+  position: absolute;
+  top: 66px;
+  right: 16px;
+  padding-left: 12px;
+  padding-right: 12px;
+  height: 30px;
+  border-radius: 15px;
+  background-color: #181E29;
+  justify-content: center;
+  align-items: center;
+}
+
+.gnavi-next-text {
+  font-size: 16px;
+  color: #CBD5E1;
+}
+
+.gnavi-bottom-dock {
+  width: 408px;
+  height: 122px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 148px;
+  padding-right: 26px;
+  padding-bottom: 8px;
+}
+
+.gnavi-dock-main {
+  width: 174px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.gnavi-dist-yellow {
+  font-size: 40px;
+  color: #FACC15;
+}
+
+.gnavi-street-white {
+  font-size: 22px;
+  color: #F1F5F9;
+  margin-top: 2px;
+  text-overflow: ellipsis;
+}
+
+.gnavi-stop-btn {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  align-items: center;
+}
+
+.gnavi-stop-x {
+  font-size: 32px;
+  color: #E2E8F0;
+  text-align: center;
+}
+
+/* --- Auto Re-Routing Banner --- */
+.reroute-banner {
+  left: 54px;
+  top: 68px;
+  width: 300px;
+  height: 40px;
+  border-radius: 20px;
+  background-color: #EA580C;
+  justify-content: center;
+  align-items: center;
+}
+
+.reroute-text {
+  font-size: 20px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+/* --- Toast Mode --- */
+.mode-toast {
+  left: 74px;
+  top: 212px;
+  width: 260px;
+  height: 46px;
+  border-radius: 23px;
+  background-color: #1E293B;
+  justify-content: center;
+  align-items: center;
+}
+
+.mode-toast-text {
+  font-size: 22px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+/* --- Idle / Standby Overlay --- */
+.idle-overlay {
+  width: 408px;
+  height: 480px;
+  background-color: #060911;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 28px;
+}
+
+.idle-title {
+  font-size: 38px;
+  color: #3B82F6;
+  margin-bottom: 14px;
+}
+
+.idle-sub {
+  font-size: 22px;
+  color: #22C55E;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.idle-hint {
+  font-size: 22px;
+  color: #E2E8F0;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.idle-demo-hint {
+  font-size: 18px;
+  color: #94A3B8;
+  text-align: center;
+}

@@ -1,0 +1,49 @@
+{
+  "app": {
+    "bundleName": "com.fitnav.pro.watch",
+    "vendor": "fitnav",
+    "version": {
+      "code": 1000000,
+      "name": "1.0.0"
+    }
+  },
+  "deviceConfig": {},
+  "module": {
+    "package": "com.fitnav.pro.watch",
+    "name": ".MainAbility",
+    "deviceType": [
+      "liteWearable"
+    ],
+    "distro": {
+      "deliveryWithInstall": true,
+      "moduleName": "entry",
+      "moduleType": "entry"
+    },
+    "reqPermissions": [
+      {
+        "name": "ohos.permission.VIBRATE",
+        "reason": "Getaran saat mendekati belokan navigasi"
+      }
+    ],
+    "abilities": [
+      {
+        "name": "MainAbility",
+        "icon": "$media:icon",
+        "label": "FitNav Pro",
+        "type": "page"
+      }
+    ],
+    "js": [
+      {
+        "pages": [
+          "pages/index/index"
+        ],
+        "name": "MainAbility",
+        "window": {
+          "designWidth": 408,
+          "autoDesignWidth": false
+        }
+      }
+    ]
+  }
+}

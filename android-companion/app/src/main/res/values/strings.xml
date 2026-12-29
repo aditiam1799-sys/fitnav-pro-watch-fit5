@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FitNav Pro</string>
+    <string name="gmaps_listener_label">FitNav Pro — Google Maps Mirror</string>
+</resources>

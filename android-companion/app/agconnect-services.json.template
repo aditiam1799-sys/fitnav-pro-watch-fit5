@@ -1,0 +1,7 @@
+{
+  "_comment": "Ganti file ini dengan agconnect-services.json resmi yang diunduh dari Huawei AppGallery Connect, lalu rename menjadi agconnect-services.json",
+  "client": {
+    "app_id": "REPLACE_WITH_AGC_APP_ID",
+    "package_name": "com.fitnav.pro"
+  }
+}

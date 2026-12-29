@@ -1,0 +1,101 @@
+package com.fitnav.pro.maps
+
+import com.fitnav.pro.model.GeoPointD
+import com.fitnav.pro.model.ManeuverCode
+import com.fitnav.pro.model.NavRoute
+import com.fitnav.pro.model.RouteStep
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+
+/**
+ * Mesin routing turn-by-turn menggunakan OpenStreetMap OSRM.
+ * Mendukung profil: `driving` (motor/mobil), `cycling` (sepeda), `foot` (jalan kaki).
+ */
+class OsrmRouter(
+    private val client: OkHttpClient = OkHttpClient(),
+    private val baseUrl: String = "https://router.project-osrm.org"
+) {
+    suspend fun fetchRoute(
+        origin: GeoPointD,
+        destination: GeoPointD,
+        profile: String = "driving"
+    ): NavRoute? = withContext(Dispatchers.IO) {
+        val url = "$baseUrl/route/v1/$profile/" +
+            "${origin.lon},${origin.lat};${destination.lon},${destination.lat}" +
+            "?overview=full&geometries=geojson&steps=true"
+
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", "FitNavPro-HuaweiWatchFit5/1.0")
+            .build()
+
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@withContext null
+            val root = JSONObject(resp.body?.string().orEmpty())
+            val routes = root.optJSONArray("routes") ?: return@withContext null
+            if (routes.length() == 0) return@withContext null
+
+            val routeObj = routes.getJSONObject(0)
+            val coords = routeObj.getJSONObject("geometry").getJSONArray("coordinates")
+            val geometry = ArrayList<GeoPointD>(coords.length())
+            for (i in 0 until coords.length()) {
+                val c = coords.getJSONArray(i)
+                geometry.add(GeoPointD(lat = c.getDouble(1), lon = c.getDouble(0)))
+            }
+
+            val stepsOut = ArrayList<RouteStep>()
+            val legs = routeObj.optJSONArray("legs")
+            if (legs != null) {
+                for (l in 0 until legs.length()) {
+                    val steps = legs.getJSONObject(l).optJSONArray("steps") ?: continue
+                    for (s in 0 until steps.length()) {
+                        val stepObj = steps.getJSONObject(s)
+                        val maneuverObj = stepObj.getJSONObject("maneuver")
+                        val locArr = maneuverObj.getJSONArray("location")
+                        val street = stepObj.optString("name").ifBlank { "Jalan tanpa nama" }
+                        stepsOut.add(
+                            RouteStep(
+                                maneuver = mapOsrmManeuver(
+                                    type = maneuverObj.optString("type"),
+                                    modifier = maneuverObj.optString("modifier")
+                                ),
+                                streetName = street,
+                                distanceMeters = stepObj.optDouble("distance", 0.0),
+                                durationSeconds = stepObj.optDouble("duration", 0.0),
+                                location = GeoPointD(
+                                    lat = locArr.getDouble(1),
+                                    lon = locArr.getDouble(0)
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+
+            NavRoute(
+                geometry = geometry,
+                steps = stepsOut,
+                totalDistanceMeters = routeObj.optDouble("distance", 0.0),
+                totalDurationSeconds = routeObj.optDouble("duration", 0.0)
+            )
+        }
+    }
+
+    private fun mapOsrmManeuver(type: String, modifier: String): ManeuverCode {
+        if (type == "arrive") return ManeuverCode.ARRIVE
+        if (type == "roundabout" || type == "rotary") return ManeuverCode.ROUNDABOUT
+        return when (modifier) {
+            "left" -> ManeuverCode.LEFT
+            "right" -> ManeuverCode.RIGHT
+            "slight left" -> ManeuverCode.SLIGHT_LEFT
+            "slight right" -> ManeuverCode.SLIGHT_RIGHT
+            "sharp left" -> ManeuverCode.SHARP_LEFT
+            "sharp right" -> ManeuverCode.SHARP_RIGHT
+            "uturn" -> ManeuverCode.UTURN
+            else -> ManeuverCode.STRAIGHT
+        }
+    }
+}

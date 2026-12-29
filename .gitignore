@@ -1,0 +1,28 @@
+# Android / Gradle
+android-companion/.gradle/
+android-companion/build/
+android-companion/app/build/
+android-companion/local.properties
+android-companion/.idea/
+android-companion/*.iml
+android-companion/app/agconnect-services.json
+*.jks
+*.keystore
+
+# HarmonyOS / DevEco Studio
+watch-app/.hvigor/
+watch-app/.idea/
+watch-app/build/
+watch-app/entry/build/
+watch-app/oh_modules/
+watch-app/entry/oh_modules/
+watch-app/local.properties
+*.p12
+*.cer
+*.p7b
+*.csr
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
