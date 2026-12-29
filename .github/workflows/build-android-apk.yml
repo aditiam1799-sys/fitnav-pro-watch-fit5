@@ -47,11 +47,15 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Write agconnect-services.json from secret (optional)
-        if: ${{ secrets.FITNAV_AGCONNECT_SERVICES_JSON != '' }}
         env:
           AGC_JSON: ${{ secrets.FITNAV_AGCONNECT_SERVICES_JSON }}
         run: |
-          printf '%s' "$AGC_JSON" > android-companion/app/agconnect-services.json
+          if [ -n "$AGC_JSON" ]; then
+            printf '%s' "$AGC_JSON" > android-companion/app/agconnect-services.json
+            echo "Wrote agconnect-services.json from secret."
+          else
+            echo "No FITNAV_AGCONNECT_SERVICES_JSON secret set; building debug APK without it."
+          fi
 
       - name: Build Debug APK
         working-directory: android-companion
