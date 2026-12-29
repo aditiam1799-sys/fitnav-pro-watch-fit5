@@ -17,13 +17,18 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        val watchFingerprint = System.getenv("FITNAV_WATCH_FINGERPRINT")
+            ?.takeIf { it.isNotBlank() }
+            ?: "REPLACE_WITH_LITE_WEARABLE_FINGERPRINT"
+        val agcAppId = System.getenv("FITNAV_AGC_APP_ID")
+            ?.takeIf { it.isNotBlank() }
+            ?: "REPLACE_WITH_AGC_APP_ID"
+
+        manifestPlaceholders["agcAppId"] = agcAppId
+
         // Konfigurasi target Watch App (Huawei Watch Fit 5 Pro Lite Wearable)
         buildConfigField("String", "WATCH_PKG_NAME", "\"com.fitnav.pro.watch\"")
-        buildConfigField(
-            "String",
-            "WATCH_FINGERPRINT",
-            "\"REPLACE_WITH_LITE_WEARABLE_FINGERPRINT\""
-        )
+        buildConfigField("String", "WATCH_FINGERPRINT", "\"$watchFingerprint\"")
     }
 
     buildTypes {

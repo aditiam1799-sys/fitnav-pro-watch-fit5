@@ -18,7 +18,7 @@
         <!-- Wajib diisi dengan App ID dari Huawei AppGallery Connect (Wear Engine) -->
         <meta-data
             android:name="com.huawei.hms.client.appid"
-            android:value="appid=REPLACE_WITH_AGC_APP_ID" />
+            android:value="appid=${agcAppId}" />
 
         <activity
             android:name=".MainActivity"

@@ -139,7 +139,6 @@ private val FitNavLightColors = lightColorScheme(
     onError = Color(0xFFFFFFFF)
 )
 
-private val SignalAmber = Color(0xFFFFB020)
 private val SignalEmerald = Color(0xFF12B86A)
 
 class MainActivity : ComponentActivity() {
