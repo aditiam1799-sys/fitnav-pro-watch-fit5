@@ -49,17 +49,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.fitnav.pro.cache.OfflineRouteCache
 import com.fitnav.pro.gmaps.GoogleMapsNotificationListener
+import com.fitnav.pro.maps.GoogleMapsLinkResolver
 import com.fitnav.pro.maps.NominatimGeocoder
 import com.fitnav.pro.maps.OsrmRouter
+import com.fitnav.pro.maps.QuickPoiFinder
 import com.fitnav.pro.model.GeoPointD
 import com.fitnav.pro.model.NavRoute
 import com.fitnav.pro.model.NavSource
+import com.fitnav.pro.model.QuickPoiCategory
+import com.fitnav.pro.model.RoutingProfile
 import com.fitnav.pro.model.SearchPlace
+import com.fitnav.pro.model.ThemeSchedule
 import com.fitnav.pro.model.VehicleCursor
 import com.fitnav.pro.model.WatchDisplayMode
 import com.fitnav.pro.service.NavigationForegroundService
 import com.fitnav.pro.wear.WearEngineBridge
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -70,20 +77,43 @@ import org.osmdroid.views.overlay.Polyline
 class MainActivity : ComponentActivity() {
 
     private lateinit var wearBridge: WearEngineBridge
+    private val sharedIntentText = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Configuration.getInstance().userAgentValue = packageName
         wearBridge = WearEngineBridge(
             context = this,
-            onStopRequestedFromWatch = { NavigationForegroundService.stop(this) }
+            onStopRequestedFromWatch = { NavigationForegroundService.stop(this) },
+            onMuteToggledFromWatch = { muted -> NavigationForegroundService.voiceEnabled = !muted }
         )
+        handleIncomingIntent(intent)
 
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    FitNavCompanionScreen(wearBridge = wearBridge)
+                    FitNavCompanionScreen(
+                        wearBridge = wearBridge,
+                        incomingSharedFlow = sharedIntentText
+                    )
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedIntentText.value = it }
+            }
+            Intent.ACTION_VIEW -> {
+                intent.dataString?.let { sharedIntentText.value = it }
             }
         }
     }
@@ -96,7 +126,10 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
+fun FitNavCompanionScreen(
+    wearBridge: WearEngineBridge,
+    incomingSharedFlow: MutableStateFlow<String?>
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -105,19 +138,64 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
     val isNavigating by NavigationForegroundService.isRunning.collectAsState()
     val lastPacket by NavigationForegroundService.lastPacket.collectAsState()
     val lastPacketJson by NavigationForegroundService.lastPacketJson.collectAsState()
+    val lastSummary by NavigationForegroundService.lastTripSummary.collectAsState()
     val gmapsLive by GoogleMapsNotificationListener.liveNavState.collectAsState()
+    val sharedPayload by incomingSharedFlow.collectAsState()
 
     var selectedSource by remember { mutableStateOf(NavSource.OSM) }
-    var selectedVehicle by remember { mutableStateOf(VehicleCursor.CAR) }
+    var routingProfile by remember { mutableStateOf(RoutingProfile.MOTORCYCLE_NO_TOLL) }
+    var selectedVehicle by remember { mutableStateOf(VehicleCursor.MOTORCYCLE) }
+    var themeSchedule by remember { mutableStateOf(ThemeSchedule.AUTO) }
     var voiceEnabled by remember { mutableStateOf(true) }
+
     var searchQuery by remember { mutableStateOf("Malioboro Yogyakarta") }
     var searchResults by remember { mutableStateOf<List<SearchPlace>>(emptyList()) }
-    var selectedPlace by remember { mutableStateOf<SearchPlace?>(null) }
+    var stops by remember { mutableStateOf<List<SearchPlace>>(emptyList()) }
     var activeRoute by remember { mutableStateOf<NavRoute?>(null) }
-    var statusNote by remember { mutableStateOf("Pilih tujuan OSM atau aktifkan Mirror Google Maps") }
+    var statusNote by remember { mutableStateOf("Pilih tujuan, bagikan dari Google Maps, atau cari POI terdekat") }
 
     val geocoder = remember { NominatimGeocoder() }
     val router = remember { OsrmRouter() }
+    val poiFinder = remember { QuickPoiFinder() }
+    val linkResolver = remember { GoogleMapsLinkResolver() }
+    val offlineCache = remember { OfflineRouteCache(context) }
+
+    fun recomputeRoute(targetStops: List<SearchPlace>, profile: RoutingProfile = routingProfile) {
+        if (targetStops.isEmpty()) {
+            activeRoute = null
+            return
+        }
+        scope.launch {
+            statusNote = "Menghitung rute ${profile.label} (${targetStops.size} tujuan)..."
+            val origin = NavigationForegroundService.lastLocation.value ?: GeoPointD(-7.7926, 110.3658)
+            val allPoints = listOf(origin) + targetStops.map { it.point }
+            val route = router.fetchMultiStopRoute(allPoints, profile)
+            if (route != null) {
+                activeRoute = route
+                offlineCache.saveRoute(route)
+                val km = String.format("%.1f", route.totalDistanceMeters / 1000.0)
+                val min = (route.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
+                statusNote = "Rute siap (${profile.label}): $km km · $min mnt"
+            } else {
+                statusNote = "Gagal menghitung rute OSRM (cek koneksi internet)"
+            }
+        }
+    }
+
+    // Tangkap Share langsung dari Google Maps ("Share -> FitNav Pro")
+    LaunchedEffect(sharedPayload) {
+        val raw = sharedPayload ?: return@LaunchedEffect
+        incomingSharedFlow.value = null
+        statusNote = "Mengurai tautan Google Maps yang dibagikan..."
+        val resolved = linkResolver.resolveSharedText(raw)
+        if (resolved != null) {
+            selectedSource = NavSource.OSM
+            stops = (stops + resolved).takeLast(5)
+            recomputeRoute(stops)
+        } else {
+            statusNote = "Tautan lokasi tidak dapat diurai: $raw"
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -139,9 +217,9 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("FitNav Pro", fontWeight = FontWeight.Bold)
+                        Text("FitNav Pro v3", fontWeight = FontWeight.Bold)
                         Text(
-                            "Watch Fit 5 Pro · GNavi + EZ Maps Hybrid",
+                            "Watch Fit 5 Pro · GNavi + EZ Maps + ETLE + Lane Guidance",
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -156,72 +234,132 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Live HUD ala GNavi (muncul saat navigasi aktif: belokan sekarang + berikutnya + batas kecepatan)
+            // 1. Live HUD ala GNavi (Belokan sekarang + Berikutnya + Lane + ETLE)
             if (isNavigating && lastPacket != null) {
                 val p = lastPacket!!
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             "${p.distanceToTurnMeters} m · ${p.maneuver.spokenId.replaceFirstChar { it.uppercase() }} ke ${p.streetName}",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium
                         )
                         if (p.nextManeuver != null && p.nextDistanceMeters != null) {
+                            Text("Berikutnya: ${p.nextDistanceMeters} m · ${p.nextManeuver.spokenId}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (p.laneGuidance != null) {
+                            Text("Lajur disarankan: ${p.laneGuidance}", style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (p.etleCameraAhead != null) {
                             Text(
-                                "Berikutnya: ${p.nextDistanceMeters} m · ${p.nextManeuver.spokenId}",
-                                style = MaterialTheme.typography.bodySmall
+                                "PERINGATAN ETLE: ${p.etleCameraAhead.first} m di depan (Batas ${p.etleCameraAhead.second} km/h)",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                         Text(
-                            "Tiba ${p.arrivalClock} (${p.etaMinutes} mnt · ${p.remainingMeters} m) · Kecepatan ${p.speedKmh}/${p.speedLimitKmh} km/h",
-                            style = MaterialTheme.typography.labelMedium
+                            "Tiba ${p.arrivalClock} (${p.etaMinutes} mnt · ${p.remainingMeters} m) · ${p.speedKmh}/${p.speedLimitKmh} km/h",
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
             }
 
-            // 2. Status Koneksi Huawei Wear Engine
+            // 2. Ringkasan Perjalanan Terakhir (jika baru selesai)
+            if (!isNavigating && lastSummary != null) {
+                val s = lastSummary!!
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("Ringkasan Perjalanan Terakhir", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Jarak ${String.format("%.1f", s.distanceMeters / 1000.0)} km · ${s.durationMinutes} mnt · " +
+                                "Rata-rata ${s.avgSpeedKmh} km/h · Maks ${s.maxSpeedKmh} km/h",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+
+            // 3. Koneksi Huawei Wear Engine
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Koneksi Jam (Wear Engine)", fontWeight = FontWeight.SemiBold)
                     Text(wearState.statusMessage, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { wearBridge.requestAuthAndConnect() }) {
-                            Text("Hubungkan Jam")
-                        }
-                        OutlinedButton(onClick = { wearBridge.pingWatchApp() }) {
-                            Text("Ping Jam")
-                        }
+                        Button(onClick = { wearBridge.requestAuthAndConnect() }) { Text("Hubungkan Jam") }
+                        OutlinedButton(onClick = { wearBridge.pingWatchApp() }) { Text("Ping Jam") }
                     }
                 }
             }
 
-            // 3. Pengaturan Tampilan Jam (4 Mode), Ikon Kendaraan, & Panduan Suara TTS
+            // 4. Tampilan Jam (5 Mode), Tema Siang/Malam, Ikon Kendaraan, & Suara TTS
             Card {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Tampilan Layar Watch Fit 5 Pro (408×480)", fontWeight = FontWeight.SemiBold)
+                    Text("Tampilan Layar Watch Fit 5 Pro (5 Mode)", fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         WatchDisplayMode.entries.forEach { mode ->
                             FilterChip(
                                 selected = watchMode == mode,
-                                onClick = { wearBridge.sendDisplayConfig(mode, selectedVehicle) },
+                                onClick = {
+                                    wearBridge.sendDisplayConfig(
+                                        mode = mode,
+                                        vehicleCursor = selectedVehicle,
+                                        isNight = NavigationForegroundService.resolveNightTheme(themeSchedule)
+                                    )
+                                },
                                 label = { Text(mode.label) }
                             )
                         }
                     }
                     Text(watchMode.desc, style = MaterialTheme.typography.bodySmall)
 
-                    Text("Ikon Kendaraan di Peta", fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tema Siang / Malam GNavi", fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ThemeSchedule.entries.forEach { sch ->
+                            FilterChip(
+                                selected = themeSchedule == sch,
+                                onClick = {
+                                    themeSchedule = sch
+                                    NavigationForegroundService.themeSchedule = sch
+                                    wearBridge.sendDisplayConfig(
+                                        mode = watchMode,
+                                        vehicleCursor = selectedVehicle,
+                                        isNight = NavigationForegroundService.resolveNightTheme(sch)
+                                    )
+                                },
+                                label = { Text(sch.label) }
+                            )
+                        }
+                    }
+
+                    Text("Ikon Kendaraan & Profil Rute", fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         VehicleCursor.entries.forEach { veh ->
                             FilterChip(
                                 selected = selectedVehicle == veh,
                                 onClick = {
                                     selectedVehicle = veh
                                     NavigationForegroundService.selectedVehicle = veh
-                                    wearBridge.sendDisplayConfig(watchMode, veh)
+                                    wearBridge.sendDisplayConfig(
+                                        mode = watchMode,
+                                        vehicleCursor = veh,
+                                        isNight = NavigationForegroundService.resolveNightTheme(themeSchedule)
+                                    )
                                 },
                                 label = { Text(veh.label) }
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        RoutingProfile.entries.forEach { prof ->
+                            FilterChip(
+                                selected = routingProfile == prof,
+                                onClick = {
+                                    routingProfile = prof
+                                    if (stops.isNotEmpty()) recomputeRoute(stops, prof)
+                                },
+                                label = { Text(prof.label) }
                             )
                         }
                     }
@@ -233,10 +371,7 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                     ) {
                         Column {
                             Text("Panduan Suara (TTS Indonesia)", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Suara belokan, auto re-route & peringatan batas kecepatan",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Text("Belokan, ETLE, overspeed & auto re-route", style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(
                             checked = voiceEnabled,
@@ -249,7 +384,7 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                 }
             }
 
-            // 4. Sumber Navigasi (Hybrid)
+            // 5. Sumber Navigasi (Hybrid)
             Card {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Sumber Navigasi (Hybrid)", fontWeight = FontWeight.SemiBold)
@@ -265,56 +400,91 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                 }
             }
 
-            // 5A. Panel Mode OSM Mandiri
+            // 6A. Mode OSM Mandiri: Quick-POI + Multi-Stop + Cache Offline
             if (selectedSource == NavSource.OSM) {
                 Card {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Peta & Rute OpenStreetMap", fontWeight = FontWeight.SemiBold)
+                        Text("Cari Cepat 1-Ketuk (POI Terdekat)", fontWeight = FontWeight.SemiBold)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            QuickPoiCategory.entries.forEach { cat ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch {
+                                            statusNote = "Mencari ${cat.label} terdekat..."
+                                            val pos = NavigationForegroundService.lastLocation.value ?: GeoPointD(-7.7926, 110.3658)
+                                            searchResults = poiFinder.findNearby(pos, cat)
+                                            statusNote = if (searchResults.isEmpty()) {
+                                                "${cat.label} tidak ditemukan dalam radius 3 km"
+                                            } else {
+                                                "Ketuk hasil ${cat.label} untuk menambah ke rute"
+                                            }
+                                        }
+                                    },
+                                    label = { Text(cat.label) }
+                                )
+                            }
+                        }
+
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text("Cari tujuan (mis. Malioboro, Stasiun Gambir)") },
+                            label = { Text("Cari alamat / Share dari Google Maps") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    statusNote = "Mencari lokasi di OpenStreetMap..."
-                                    searchResults = geocoder.search(searchQuery)
-                                    statusNote = if (searchResults.isEmpty()) {
-                                        "Lokasi tidak ditemukan"
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        statusNote = "Mencari di OpenStreetMap..."
+                                        searchResults = geocoder.search(searchQuery)
+                                        statusNote = if (searchResults.isEmpty()) "Tidak ditemukan" else "Pilih tujuan (+ maks 5 stop)"
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Cari Tujuan") }
+                            OutlinedButton(
+                                onClick = {
+                                    val cached = offlineCache.loadLastRoute()
+                                    if (cached != null) {
+                                        activeRoute = cached
+                                        statusNote = "Rute offline terakhir dimuat (${String.format("%.1f", cached.totalDistanceMeters / 1000.0)} km)"
                                     } else {
-                                        "Pilih salah satu hasil di bawah"
+                                        statusNote = "Belum ada rute tersimpan di cache offline"
                                     }
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Cari Tujuan")
+                            ) { Text("Cache Offline") }
                         }
 
                         searchResults.forEach { place ->
                             OutlinedButton(
                                 onClick = {
-                                    selectedPlace = place
-                                    scope.launch {
-                                        statusNote = "Menghitung rute OSRM..."
-                                        val origin = NavigationForegroundService.lastLocation.value
-                                            ?: GeoPointD(-7.7926, 110.3658)
-                                        activeRoute = router.fetchRoute(origin, place.point, "driving")
-                                        statusNote = if (activeRoute != null) {
-                                            val km = String.format("%.1f", activeRoute!!.totalDistanceMeters / 1000.0)
-                                            val min = (activeRoute!!.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
-                                            "Rute siap ke ${place.shortName}: $km km · $min mnt"
-                                        } else {
-                                            "Gagal mengambil rute OSRM"
-                                        }
+                                    if (stops.size < 5) {
+                                        stops = stops + place
+                                        recomputeRoute(stops)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(place.shortName, maxLines = 1)
+                                Text("+ ${place.shortName}", maxLines = 1)
+                            }
+                        }
+
+                        if (stops.isNotEmpty()) {
+                            Text("Titik Singgah & Tujuan (${stops.size}/5):", fontWeight = FontWeight.SemiBold)
+                            stops.forEachIndexed { idx, st ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("${idx + 1}. ${st.shortName}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    OutlinedButton(onClick = {
+                                        stops = stops.filterIndexed { i, _ -> i != idx }
+                                        recomputeRoute(stops)
+                                    }) { Text("Hapus") }
+                                }
                             }
                         }
 
@@ -327,40 +497,31 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                     }
                 }
             } else {
-                // 5B. Panel Mode Mirror Google Maps
+                // 6B. Mode Mirror Google Maps
                 Card {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Google Maps Mirror + GPS Mini-Map", fontWeight = FontWeight.SemiBold)
+                        Text("Google Maps Mirror + ETLE & GPS Mini-Map", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Aktifkan Akses Notifikasi untuk FitNav Pro, lalu mulai navigasi di Google Maps. " +
-                                "Panah, jarak, nama jalan, rambu batas kecepatan OSM, dan mini-map akan tampil otomatis di Watch Fit 5 Pro.",
+                            "Aktifkan Akses Notifikasi untuk FitNav Pro, lalu mulai navigasi di Google Maps — atau gunakan tombol 'Bagikan -> FitNav Pro' di Google Maps agar rute OSM penuh & lane guidance langsung aktif!",
                             style = MaterialTheme.typography.bodySmall
                         )
                         OutlinedButton(
-                            onClick = {
-                                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                            },
+                            onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Buka Pengaturan Akses Notifikasi")
-                        }
+                        ) { Text("Buka Pengaturan Akses Notifikasi") }
                         if (gmapsLive != null) {
                             Text(
                                 "Live Google Maps: ${gmapsLive!!.distanceToTurnMeters} m · ${gmapsLive!!.streetName} (${gmapsLive!!.maneuver.code})",
-                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                         } else {
-                            Text(
-                                "Menunggu notifikasi navigasi aktif dari Google Maps...",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Text("Menunggu notifikasi navigasi aktif dari Google Maps...", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
 
-            // 6. Tombol Mulai / Hentikan Streaming ke Jam
+            // 7. Tombol Mulai / Hentikan Streaming
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = {
@@ -368,17 +529,17 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                             context = context,
                             source = selectedSource,
                             osmRoute = activeRoute,
-                            destination = selectedPlace?.point,
+                            waypoints = stops.map { it.point },
+                            profile = routingProfile,
                             vehicle = selectedVehicle,
+                            schedule = themeSchedule,
                             voiceOn = voiceEnabled
                         )
-                        statusNote = "Streaming navigasi aktif ke Watch Fit 5 Pro"
+                        statusNote = "Streaming navigasi v3 Pro aktif ke Watch Fit 5 Pro"
                     },
                     enabled = !isNavigating && (selectedSource == NavSource.GMAPS || activeRoute != null),
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text("Mulai Navigasi")
-                }
+                ) { Text("Mulai Navigasi") }
                 OutlinedButton(
                     onClick = {
                         NavigationForegroundService.stop(context)
@@ -386,9 +547,7 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                     },
                     enabled = isNavigating,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text("Hentikan")
-                }
+                ) { Text("Hentikan") }
             }
 
             Text(statusNote, style = MaterialTheme.typography.bodySmall)
@@ -397,7 +556,7 @@ fun FitNavCompanionScreen(wearBridge: WearEngineBridge) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            "Paket Wear Engine Terakhir (${wearState.lastPacketBytes} / 1024 byte)",
+                            "Paket Wear Engine v3 (${wearState.lastPacketBytes} / 1024 byte)",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )

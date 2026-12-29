@@ -1,14 +1,14 @@
 /**
- * FitNav Pro — Vector Map, Speed Widget & Maneuver Canvas Renderer (v2 · GNavi + EZ Maps)
+ * FitNav Pro v3 — Vector Map, Lane Guidance, ETLE Camera, Compass & HUD Renderer
  * Target: Huawei Watch Fit 5 Pro (408 x 480 px AMOLED LTPO)
  * 100% kompatibel dengan ArkUI Lite Canvas2D (JerryScript / ES5.1-safe).
  *
- * 4 Mode Tampilan:
- *   0 = 1. Peta Penuh   (Gelap AMOLED, hemat baterai)
- *   1 = 2. Peta Terang  (Kontras tinggi untuk siang hari 3000 nits)
- *   2 = 3. Panah Besar  (Khusus naik motor + mini-map di bawah)
- *   3 = 4. GNavi Pro    (Pill ETA+jam tiba atas, widget batas kecepatan+speedometer kiri,
- *                        panah putih di tikungan biru, ikon mobil/motor, dock gelap+jarak kuning+tombol X bawah)
+ * 5 Mode Tampilan:
+ *   0 = 1. Peta Penuh    (Gelap AMOLED, hemat baterai)
+ *   1 = 2. Peta Terang   (Kontras tinggi siang hari 3000 nits)
+ *   2 = 3. Panah Besar   (Khusus motor + mini-map)
+ *   3 = 4. GNavi Pro     (Otomatis Siang/Malam, ETA+jam tiba, batas kecepatan, lane bar, ETLE, tombol X)
+ *   4 = 5. HUD Minimal   (Hitam pekat AMOLED hemat baterai maksimum untuk touring jauh)
  */
 
 export var WATCH_W = 408;
@@ -18,12 +18,14 @@ export var MODE_DARK_FULL = 0;
 export var MODE_LIGHT_FULL = 1;
 export var MODE_BIG_ARROW = 2;
 export var MODE_GNAVI_PRO = 3;
+export var MODE_HUD_MINIMAL = 4;
 
 export var MODE_NAMES = [
   '1. Peta Penuh',
   '2. Peta Terang',
   '3. Panah Besar',
-  '4. GNavi Pro'
+  '4. GNavi Pro',
+  '5. HUD Minimal'
 ];
 
 export var THEMES = {
@@ -74,7 +76,7 @@ export var THEMES = {
     arrowColor: '#22C55E',
     divider: '#1E293B'
   },
-  gnavi: {
+  gnaviDay: {
     bg: '#ECEFF4',
     roadCasing: '#D1D8E3',
     roadFill: '#FFFFFF',
@@ -88,6 +90,22 @@ export var THEMES = {
     dockBg: '#11161F',
     dockBorder: '#273142',
     pillBg: '#181E29',
+    arrowColor: '#FFFFFF'
+  },
+  gnaviNight: {
+    bg: '#090E1A',
+    roadCasing: '#141E30',
+    roadFill: '#25354F',
+    traveledFill: '#475569',
+    routeGlow: '#1D4ED8',
+    routeFill: '#3B82F6',
+    turnRing: '#090E1A',
+    turnDot: '#FACC15',
+    userOuter: '#FFFFFF',
+    userInner: '#2563EB',
+    dockBg: '#0D131E',
+    dockBorder: '#233046',
+    pillBg: '#111827',
     arrowColor: '#FFFFFF'
   }
 };
@@ -110,6 +128,16 @@ export function formatSummary(remMeters, etaMin, arrivalClock) {
     return etaVal + ' mnt · ' + distStr + ' · ' + arrivalClock;
   }
   return distStr + ' · ' + etaVal + ' mnt';
+}
+
+export function headingToCardinal(deg) {
+  if (typeof deg !== 'number') {
+    return 'U';
+  }
+  var dirs = ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'];
+  var norm = ((deg % 360) + 360) % 360;
+  var idx = Math.round(norm / 45) % 8;
+  return dirs[idx];
 }
 
 export function maneuverLabel(code) {
@@ -167,14 +195,11 @@ function drawArrowHead(ctx, tipX, tipY, angle, headLen) {
   ctx.fill();
 }
 
-/**
- * Menggambar ikon panah manuver murni dengan Canvas2D (tanpa aset .bin).
- */
 export function drawManeuverIcon(ctx, code, cx, cy, size, color) {
   var s = size / 2;
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(4, Math.round(size * 0.16));
+  ctx.lineWidth = Math.max(3, Math.round(size * 0.16));
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -254,7 +279,6 @@ export function drawManeuverIcon(ctx, code, cx, cy, size, color) {
     return;
   }
 
-  // Belok 90 derajat (L / R)
   ctx.beginPath();
   ctx.moveTo(cx - dir * s * 0.32, cy + s * 0.75);
   ctx.lineTo(cx - dir * s * 0.32, cy - s * 0.12);
@@ -265,11 +289,91 @@ export function drawManeuverIcon(ctx, code, cx, cy, size, color) {
 }
 
 /**
- * Kursor kendaraan pada peta (0 = Panah, 1 = Mobil top-down ala GNavi, 2 = Motor).
+ * Menggambar Lane Guidance Bar (penunjuk lajur) dari string ringkas mis. "L|S|R*".
+ * Lajur bertanda '*' menyala hijau terang, lajur lain redup.
  */
+export function drawLaneGuidanceBar(ctx, laneStr, centerX, topY) {
+  if (!laneStr || typeof laneStr !== 'string') {
+    return;
+  }
+  var parts = laneStr.split('|');
+  var count = Math.min(parts.length, 5);
+  if (count < 2) {
+    return;
+  }
+
+  var cellW = 36;
+  var padX = 10;
+  var boxW = count * cellW + padX * 2;
+  var boxH = 38;
+  var startX = Math.round(centerX - boxW / 2);
+
+  drawRoundedRect(ctx, startX, topY, boxW, boxH, 12);
+  ctx.fillStyle = '#111827';
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  for (var i = 0; i < count; i++) {
+    var token = parts[i];
+    var isActive = token.indexOf('*') >= 0;
+    var code = token.replace('*', '');
+    var cx = startX + padX + i * cellW + cellW / 2;
+    var cy = topY + boxH / 2;
+
+    if (i > 0) {
+      ctx.strokeStyle = '#263248';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(startX + padX + i * cellW, topY + 6);
+      ctx.lineTo(startX + padX + i * cellW, topY + boxH - 6);
+      ctx.stroke();
+    }
+
+    drawManeuverIcon(ctx, code || 'S', cx, cy, 20, isActive ? '#22C55E' : '#475569');
+  }
+}
+
+/**
+ * Menggambar indikator kompas bundar kecil di pojok kanan atas peta dengan jarum Utara merah.
+ */
+function drawCompassBadge(ctx, cx, cy, headingDeg) {
+  ctx.fillStyle = '#181E29';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21, 0, Math.PI * 2, false);
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21, 0, Math.PI * 2, false);
+  ctx.stroke();
+
+  // Jarum Utara (berputar berlawanan heading agar selalu menunjuk Utara sejati)
+  var rad = (-(headingDeg || 0) - 90) * Math.PI / 180;
+  var nx = cx + Math.cos(rad) * 14;
+  var ny = cy + Math.sin(rad) * 14;
+  var sx = cx - Math.cos(rad) * 10;
+  var sy = cy - Math.sin(rad) * 10;
+
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#94A3B8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(sx, sy);
+  ctx.stroke();
+}
+
 function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
   if (vehType === 1) {
-    // Mobil top-down putih ala GNavi
     drawRoundedRect(ctx, ux - 13, uy - 24, 26, 48, 9);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
@@ -277,7 +381,6 @@ function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Kaca depan & belakang gelap
     drawRoundedRect(ctx, ux - 9, uy - 12, 18, 9, 3);
     ctx.fillStyle = '#1E293B';
     ctx.fill();
@@ -288,7 +391,6 @@ function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
   }
 
   if (vehType === 2) {
-    // Motor top-down + stang
     ctx.strokeStyle = '#1E293B';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -304,7 +406,6 @@ function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Helm pengendara
     ctx.fillStyle = '#2563EB';
     ctx.beginPath();
     ctx.arc(ux, uy - 2, 6, 0, Math.PI * 2, false);
@@ -312,12 +413,10 @@ function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
     return;
   }
 
-  // Default: Lingkaran putih + panah biru heading-up
   ctx.fillStyle = theme.userOuter;
   ctx.beginPath();
   ctx.arc(ux, uy, 17, 0, Math.PI * 2, false);
   ctx.fill();
-
   ctx.strokeStyle = theme.userInner;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -334,14 +433,9 @@ function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
   ctx.fill();
 }
 
-/**
- * Widget kapsul kiri ala GNavi: Rambu Batas Kecepatan (lingkaran merah)
- * di atas + Lingkaran Speedometer (biru, atau MERAH jika melebihi batas!).
- */
 function drawSpeedLimitWidget(ctx, cx, topY, speedKmh, limitKmh) {
   var isOver = (typeof limitKmh === 'number' && limitKmh > 0 && speedKmh > limitKmh);
 
-  // Kapsul latar belakang gelap membungkus kedua lingkaran
   drawRoundedRect(ctx, cx - 36, topY - 36, 72, 146, 36);
   ctx.fillStyle = '#1E2530';
   ctx.fill();
@@ -349,19 +443,16 @@ function drawSpeedLimitWidget(ctx, cx, topY, speedKmh, limitKmh) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Lingkaran atas: Rambu Batas Kecepatan (putih + ring merah tebal)
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.arc(cx, topY, 29, 0, Math.PI * 2, false);
   ctx.fill();
-
   ctx.strokeStyle = '#DC2626';
   ctx.lineWidth = 6.5;
   ctx.beginPath();
   ctx.arc(cx, topY, 26, 0, Math.PI * 2, false);
   ctx.stroke();
 
-  // Lingkaran bawah: Live Speedometer (biru normal / merah jika overspeed)
   var spdY = topY + 72;
   ctx.fillStyle = isOver ? '#DC2626' : '#2563EB';
   ctx.beginPath();
@@ -369,9 +460,6 @@ function drawSpeedLimitWidget(ctx, cx, topY, speedKmh, limitKmh) {
   ctx.fill();
 }
 
-/**
- * Menggambar panah belok putih kecil tepat di tikungan rute biru (ciri khas GNavi).
- */
 function drawRouteTurnChevron(ctx, tx, ty, code) {
   if (!code || code === 'S' || code === 'ARR') {
     return;
@@ -400,7 +488,6 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, mapTopY, WATCH_W, mapHeight);
 
-  // 1. Jalan sekitar (OSM) - Casing + Fill
   var roads = navData.rd || [];
   var i;
   ctx.lineCap = 'round';
@@ -418,14 +505,12 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
     drawPolyline(ctx, roads[i], scaleY, offsetY);
   }
 
-  // 2. Rute aktif (belakang pengguna = abu-abu sudah dilewati, depan = biru menyala)
   var u = navData.u || [204, 370];
   var ux = u[0];
   var uy = u[1] * scaleY + offsetY;
   var route = navData.rt || [];
 
   if (route.length >= 4) {
-    // Segmen belakang pengguna (abu-abu lembut ala GNavi)
     ctx.strokeStyle = theme.traveledFill;
     ctx.lineWidth = mapHeight < 280 ? 9 : 13;
     ctx.beginPath();
@@ -433,7 +518,6 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
     ctx.lineTo(ux, uy);
     ctx.stroke();
 
-    // Rute depan aktif (casing biru tua + inti biru cerah)
     var ahead = [ux, (uy - offsetY) / scaleY];
     for (i = 2; i < route.length; i += 2) {
       if (route[i + 1] <= u[1] + 8) {
@@ -450,7 +534,6 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
     drawPolyline(ctx, activePts, scaleY, offsetY);
   }
 
-  // 3. Penanda tikungan (GNavi = panah putih di dalam jalur biru, EZ Maps = titik kuning)
   if (navData.tp && navData.tp.length >= 2) {
     var tx = navData.tp[0];
     var ty = navData.tp[1] * scaleY + offsetY;
@@ -468,7 +551,6 @@ function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
     }
   }
 
-  // 4. Kursor kendaraan (Mobil / Motor / Panah)
   var vehType = (typeof navData.veh === 'number') ? navData.veh : (isGnaviStyle ? 1 : 0);
   drawVehicleCursor(ctx, ux, uy, vehType, theme);
 }
@@ -485,22 +567,69 @@ export function renderNavFrame(ctx, navData, mode) {
   var activeMode = (typeof mode === 'number') ? mode : MODE_GNAVI_PRO;
   var spd = (typeof navData.spd === 'number') ? navData.spd : 0;
   var lim = (typeof navData.lim === 'number') ? navData.lim : 50;
+  var hdg = (typeof navData.hdg === 'number') ? navData.hdg : 0;
+  var isNight = (navData.nt === 1);
 
-  // === MODE 3: GNAVI PRO (Referensi langsung dari G Navigation) ===
+  // === MODE 4: HUD MINIMAL (AMOLED Hitam Pekat — Hemat Baterai Maksimum) ===
+  if (activeMode === MODE_HUD_MINIMAL) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, WATCH_W, WATCH_H);
+
+    // Top ETA pill outline
+    drawRoundedRect(ctx, 48, 16, 312, 40, 20);
+    ctx.fillStyle = '#0D131E';
+    ctx.fill();
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Panah manuver raksasa di tengah atas
+    drawManeuverIcon(ctx, navData.m || 'R', WATCH_W / 2, 134, 108, '#22C55E');
+
+    // Widget batas kecepatan & speedometer compact di kiri
+    drawSpeedLimitWidget(ctx, 52, 148, spd, lim);
+
+    // Kompas di kanan
+    drawCompassBadge(ctx, 356, 118, hdg);
+
+    // Lane guidance bar di bawah teks jalan
+    if (navData.ln) {
+      drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2, 344);
+    }
+
+    // Tombol Mute & Stop bulat di pojok bawah
+    ctx.fillStyle = '#181E29';
+    ctx.beginPath();
+    ctx.arc(62, 434, 24, 0, Math.PI * 2, false);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(346, 434, 24, 0, Math.PI * 2, false);
+    ctx.fill();
+    return;
+  }
+
+  // === MODE 3: GNAVI PRO (Auto Siang / Malam) ===
   if (activeMode === MODE_GNAVI_PRO) {
-    var gt = THEMES.gnavi;
-    // Peta penuh di bagian atas sampai dock bawah (y: 0..368)
+    var gt = isNight ? THEMES.gnaviNight : THEMES.gnaviDay;
     drawMapLayer(ctx, navData, gt, 0, 380, true);
 
-    // Top Floating Pill: ETA · Jarak · Jam Tiba (e.g. "6 mnt · 1.6 km · 18:20")
-    drawRoundedRect(ctx, 52, 16, 304, 42, 21);
+    // Top Floating Pill: ETA · Jarak · Jam Tiba
+    drawRoundedRect(ctx, 46, 16, 316, 42, 21);
     ctx.fillStyle = gt.pillBg;
     ctx.fill();
+
+    // Kompas kanan atas
+    drawCompassBadge(ctx, 366, 94, hdg);
 
     // Left Floating Capsule: Rambu Batas Kecepatan + Speedometer
     drawSpeedLimitWidget(ctx, 54, 152, spd, lim);
 
-    // Bottom Solid Dark Dock (ala GNavi: panah putih + jarak kuning + nama jalan + tombol X)
+    // Lane Guidance Bar melayang tepat di atas dock gelap
+    if (navData.ln) {
+      drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 308);
+    }
+
+    // Bottom Solid Dark Dock
     drawRoundedRect(ctx, 0, 354, WATCH_W, 136, 26);
     ctx.fillStyle = gt.dockBg;
     ctx.fill();
@@ -509,12 +638,15 @@ export function renderNavFrame(ctx, navData, mode) {
     ctx.stroke();
 
     // Panah putih di dock bawah
-    drawManeuverIcon(ctx, navData.m || 'R', 114, 396, 46, gt.arrowColor);
+    drawManeuverIcon(ctx, navData.m || 'R', 112, 396, 46, gt.arrowColor);
 
-    // Lingkaran tombol X (Stop Navigasi) di sisi kanan dock bawah
+    // Lingkaran tombol Mute (kiri dock) & tombol X Stop (kanan dock)
     ctx.fillStyle = '#252E3D';
     ctx.beginPath();
-    ctx.arc(358, 404, 24, 0, Math.PI * 2, false);
+    ctx.arc(44, 404, 22, 0, Math.PI * 2, false);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(362, 404, 24, 0, Math.PI * 2, false);
     ctx.fill();
     return;
   }
@@ -529,7 +661,11 @@ export function renderNavFrame(ctx, navData, mode) {
     ctx.fillRect(0, 250, WATCH_W, 2);
     drawManeuverIcon(ctx, navData.m || 'R', WATCH_W / 2, 74, 88, bt.arrowColor);
 
-    drawRoundedRect(ctx, 84, 430, 240, 38, 19);
+    if (navData.ln) {
+      drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2, 262);
+    }
+
+    drawRoundedRect(ctx, 64, 430, 280, 38, 19);
     ctx.fillStyle = '#0B111E';
     ctx.fill();
     ctx.strokeStyle = '#1E293B';
@@ -542,7 +678,6 @@ export function renderNavFrame(ctx, navData, mode) {
   var theme = (activeMode === MODE_LIGHT_FULL) ? THEMES.light : THEMES.dark;
   drawMapLayer(ctx, navData, theme, 0, WATCH_H, false);
 
-  // Header kartu atas
   drawRoundedRect(ctx, 18, 16, 372, 114, 24);
   ctx.fillStyle = theme.cardBg;
   ctx.fill();
@@ -551,10 +686,13 @@ export function renderNavFrame(ctx, navData, mode) {
   ctx.stroke();
   drawManeuverIcon(ctx, navData.m || 'R', 72, 62, 52, theme.arrowColor);
 
-  // Widget batas kecepatan + speedometer juga tersedia di sisi kiri!
   drawSpeedLimitWidget(ctx, 54, 204, spd, lim);
+  drawCompassBadge(ctx, 366, 164, hdg);
 
-  // Pill bawah ETA & jam tiba
+  if (navData.ln) {
+    drawLaneGuidanceBar(ctx, navData.ln, WATCH_W / 2 + 24, 376);
+  }
+
   drawRoundedRect(ctx, 48, 424, 312, 40, 20);
   ctx.fillStyle = theme.cardBg;
   ctx.fill();

@@ -13,6 +13,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.fitnav.pro.cache.OfflineRouteCache
 import com.fitnav.pro.gmaps.GoogleMapsNotificationListener
 import com.fitnav.pro.maps.OsrmRouter
 import com.fitnav.pro.maps.OverpassRoadFetcher
@@ -20,7 +21,10 @@ import com.fitnav.pro.model.GeoPointD
 import com.fitnav.pro.model.ManeuverCode
 import com.fitnav.pro.model.NavRoute
 import com.fitnav.pro.model.NavSource
-import com.fitnav.pro.model.OsmRoadWay
+import com.fitnav.pro.model.RoadContextBundle
+import com.fitnav.pro.model.RoutingProfile
+import com.fitnav.pro.model.ThemeSchedule
+import com.fitnav.pro.model.TripSummary
 import com.fitnav.pro.model.VehicleCursor
 import com.fitnav.pro.model.WatchNavPacket
 import com.fitnav.pro.protocol.VectorProjector
@@ -35,17 +39,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Foreground Service Hybrid dengan fitur lengkap GNavi:
- * - GPS + OSM OSRM routing ATAU Google Maps Mirror
- * - Batas kecepatan jalan dari OSM Overpass (`maxspeed`) + peringatan overspeed
- * - Deteksi keluar jalur otomatis (> 45 m selama 3 detik) -> Auto Re-Route OSRM
- * - Panduan suara TTS Bahasa Indonesia (bisa di-mute)
- * - Menerima perintah Stop (`×`) langsung dari Watch Fit 5 Pro
+ * Foreground Service Hybrid v3 Pro:
+ * - GPS + OSM Multi-Stop OSRM (Hindari Tol Motor) ATAU Google Maps Mirror
+ * - Lane Guidance, ETLE Speed Camera Alert, OSM Maxspeed + Overspeed
+ * - Auto Day/Night (18:00-06:00), Directional Haptics (Kiri 2x / Kanan 3x)
+ * - Auto Off-Route Re-Routing + Offline Route Cache
+ * - Pelacakan Statistik Perjalanan (TripSummary) + Mute & Stop dari jam
  */
 class NavigationForegroundService : Service(), LocationListener {
 
@@ -56,8 +61,10 @@ class NavigationForegroundService : Service(), LocationListener {
 
         var activeSource: NavSource = NavSource.OSM
         var activeOsmRoute: NavRoute? = null
-        var activeDestination: GeoPointD? = null
-        var selectedVehicle: VehicleCursor = VehicleCursor.CAR
+        var activeWaypoints: List<GeoPointD> = emptyList()
+        var routingProfile: RoutingProfile = RoutingProfile.MOTORCYCLE_NO_TOLL
+        var selectedVehicle: VehicleCursor = VehicleCursor.MOTORCYCLE
+        var themeSchedule: ThemeSchedule = ThemeSchedule.AUTO
         var voiceEnabled: Boolean = true
 
         private val _isRunning = MutableStateFlow(false)
@@ -72,18 +79,36 @@ class NavigationForegroundService : Service(), LocationListener {
         private val _lastLocation = MutableStateFlow<GeoPointD?>(null)
         val lastLocation: StateFlow<GeoPointD?> = _lastLocation.asStateFlow()
 
+        private val _lastTripSummary = MutableStateFlow<TripSummary?>(null)
+        val lastTripSummary: StateFlow<TripSummary?> = _lastTripSummary.asStateFlow()
+
+        fun resolveNightTheme(schedule: ThemeSchedule = themeSchedule): Boolean {
+            return when (schedule) {
+                ThemeSchedule.DAY -> false
+                ThemeSchedule.NIGHT -> true
+                ThemeSchedule.AUTO -> {
+                    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                    hour >= 18 || hour < 6
+                }
+            }
+        }
+
         fun start(
             context: Context,
             source: NavSource,
             osmRoute: NavRoute? = null,
-            destination: GeoPointD? = null,
-            vehicle: VehicleCursor = VehicleCursor.CAR,
+            waypoints: List<GeoPointD> = emptyList(),
+            profile: RoutingProfile = RoutingProfile.MOTORCYCLE_NO_TOLL,
+            vehicle: VehicleCursor = VehicleCursor.MOTORCYCLE,
+            schedule: ThemeSchedule = ThemeSchedule.AUTO,
             voiceOn: Boolean = true
         ) {
             activeSource = source
             if (osmRoute != null) activeOsmRoute = osmRoute
-            if (destination != null) activeDestination = destination
+            if (waypoints.isNotEmpty()) activeWaypoints = waypoints
+            routingProfile = profile
             selectedVehicle = vehicle
+            themeSchedule = schedule
             voiceEnabled = voiceOn
 
             val intent = Intent(context, NavigationForegroundService::class.java)
@@ -103,6 +128,7 @@ class NavigationForegroundService : Service(), LocationListener {
     private lateinit var locationManager: LocationManager
     private lateinit var wearBridge: WearEngineBridge
     private lateinit var voiceGuidance: VoiceGuidanceManager
+    private lateinit var offlineCache: OfflineRouteCache
 
     private val roadFetcher = OverpassRoadFetcher()
     private val osrmRouter = OsrmRouter()
@@ -110,17 +136,28 @@ class NavigationForegroundService : Service(), LocationListener {
 
     private var currentStepIdx = 0
     private var lastSentMs = 0L
-    private var lastVibStage = 0
+    private var lastHapStage = 0
     private var offRouteCount = 0
     private var isReroutingNow = false
+
+    // Trip telemetry stats
+    private var tripStartMs = 0L
+    private var tripDistanceM = 0.0
+    private var tripMaxSpeedKmh = 0
+    private var prevTripPos: GeoPointD? = null
 
     override fun onCreate() {
         super.onCreate()
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         voiceGuidance = VoiceGuidanceManager(this)
+        offlineCache = OfflineRouteCache(this)
         wearBridge = WearEngineBridge(
             context = this,
-            onStopRequestedFromWatch = { stopSelf() }
+            onStopRequestedFromWatch = { stopSelf() },
+            onMuteToggledFromWatch = { muted ->
+                voiceEnabled = !muted
+                voiceGuidance.isEnabled = voiceEnabled
+            }
         )
         wearBridge.discoverConnectedWatch()
         createNotificationChannel()
@@ -129,11 +166,18 @@ class NavigationForegroundService : Service(), LocationListener {
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         currentStepIdx = 0
-        lastVibStage = 0
+        lastHapStage = 0
         offRouteCount = 0
         isReroutingNow = false
+        tripStartMs = System.currentTimeMillis()
+        tripDistanceM = 0.0
+        tripMaxSpeedKmh = 0
+        prevTripPos = null
         voiceGuidance.isEnabled = voiceEnabled
         _isRunning.value = true
+
+        // Simpan rute aktif ke cache offline untuk daerah susah sinyal / terowongan
+        activeOsmRoute?.let { offlineCache.saveRoute(it) }
 
         startForeground(NOTIF_ID, buildNotification("Menunggu sinyal GPS..."))
 
@@ -160,14 +204,28 @@ class NavigationForegroundService : Service(), LocationListener {
         val headingDeg = if (location.hasBearing()) location.bearing.toDouble() else 0.0
         val speedKmh = if (location.hasSpeed()) (location.speed * 3.6).roundToInt() else 0
 
+        // Akumulasi statistik perjalanan
+        prevTripPos?.let { prev ->
+            val seg = VectorProjector.haversineMeters(prev, userGeo)
+            if (seg in 1.5..250.0) tripDistanceM += seg
+        }
+        prevTripPos = userGeo
+        if (speedKmh > tripMaxSpeedKmh) tripMaxSpeedKmh = speedKmh
+
         serviceScope.launch {
-            val nearbyWays = roadFetcher.getNearbyRoads(userGeo, radiusMeters = 550)
-            val speedLimitKmh = roadFetcher.resolveSpeedLimitNear(userGeo, nearbyWays)
+            val contextBundle = roadFetcher.getNearbyContext(userGeo, radiusMeters = 550)
+            val speedLimitKmh = roadFetcher.resolveSpeedLimitNear(userGeo, contextBundle.ways)
+            val cameraAhead = roadFetcher.findNearestCameraAhead(userGeo, headingDeg, contextBundle.cameras)
+            val isNight = resolveNightTheme()
+
+            if (cameraAhead != null) {
+                voiceGuidance.announceSpeedCamera(cameraAhead.first, cameraAhead.second)
+            }
 
             val packet = if (activeSource == NavSource.GMAPS) {
-                buildGmapsMirrorPacket(userGeo, headingDeg, speedKmh, speedLimitKmh, nearbyWays)
+                buildGmapsMirrorPacket(userGeo, headingDeg, speedKmh, speedLimitKmh, isNight, cameraAhead, contextBundle)
             } else {
-                buildOsmRoutePacket(userGeo, headingDeg, speedKmh, speedLimitKmh, nearbyWays)
+                buildOsmRoutePacket(userGeo, headingDeg, speedKmh, speedLimitKmh, isNight, cameraAhead, contextBundle)
             }
 
             if (packet != null) {
@@ -175,8 +233,9 @@ class NavigationForegroundService : Service(), LocationListener {
                 val compactJson = packet.toCompactJson(maxBytes = 960)
                 _lastPacketJson.value = compactJson
                 wearBridge.sendJsonPayload(compactJson)
+                val camTag = if (cameraAhead != null) " · ETLE ${cameraAhead.first}m" else ""
                 updateNotification(
-                    "${packet.distanceToTurnMeters} m · ${packet.streetName} (${packet.speedKmh}/${packet.speedLimitKmh} km/h)"
+                    "${packet.distanceToTurnMeters} m · ${packet.streetName} (${packet.speedKmh}/${packet.speedLimitKmh} km/h$camTag)"
                 )
             }
         }
@@ -187,28 +246,28 @@ class NavigationForegroundService : Service(), LocationListener {
         headingDeg: Double,
         speedKmh: Int,
         speedLimitKmh: Int,
-        nearbyWays: List<OsmRoadWay>
+        isNight: Boolean,
+        cameraAhead: Pair<Int, Int>?,
+        bundle: RoadContextBundle
     ): WatchNavPacket? {
-        val route = activeOsmRoute ?: return null
+        val route = activeOsmRoute ?: offlineCache.loadLastRoute()?.also { activeOsmRoute = it } ?: return null
         if (route.steps.isEmpty()) return null
 
-        // Deteksi keluar jalur (Auto Off-Route Detection > 45 m selama 3 tick berturut-turut)
         val distFromRoute = VectorProjector.minDistanceToPolylineMeters(userGeo, route.geometry)
         if (distFromRoute > OFF_ROUTE_THRESHOLD_METERS && !isReroutingNow) {
             offRouteCount++
-            if (offRouteCount >= 3 && activeDestination != null) {
-                triggerAutoReroute(userGeo, activeDestination!!)
+            if (offRouteCount >= 3 && activeWaypoints.isNotEmpty()) {
+                triggerAutoReroute(userGeo, activeWaypoints)
             }
         } else if (distFromRoute <= OFF_ROUTE_THRESHOLD_METERS) {
             offRouteCount = 0
         }
 
-        // Majukan step jika sudah melewati titik manuver (< 22 meter)
         while (currentStepIdx < route.steps.lastIndex) {
             val distToCurr = VectorProjector.haversineMeters(userGeo, route.steps[currentStepIdx].location)
             if (distToCurr < 22.0) {
                 currentStepIdx++
-                lastVibStage = 0
+                lastHapStage = 0
             } else {
                 break
             }
@@ -222,18 +281,19 @@ class NavigationForegroundService : Service(), LocationListener {
         val etaMin = (remainingSec / 60.0).roundToInt().coerceAtLeast(1)
         val arrivalClock = formatArrivalClock(etaMin)
 
-        // TTS Bahasa Indonesia untuk belokan & peringatan batas kecepatan
         voiceGuidance.announceTurnIfNeeded(currentStepIdx, step.maneuver, distToTurn, step.streetName)
         val isOverspeed = speedKmh > speedLimitKmh + 3
         if (isOverspeed) {
             voiceGuidance.announceOverspeed(speedLimitKmh)
         }
 
-        val vibLevel = when {
-            isReroutingNow -> 2
-            isOverspeed -> 2
-            else -> computeVibrationCue(distToTurn)
-        }
+        val hapticCode = computeDirectionalHaptic(
+            maneuver = step.maneuver,
+            distMeters = distToTurn,
+            isOverspeed = isOverspeed,
+            hasCamera = cameraAhead != null && cameraAhead.first <= 220,
+            isRerouting = isReroutingNow
+        )
 
         val metersPerPixel = when {
             speedKmh > 55 -> 1.35
@@ -245,7 +305,7 @@ class NavigationForegroundService : Service(), LocationListener {
             userPos = userGeo,
             headingDeg = headingDeg,
             routeGeo = route.geometry,
-            nearbyRoadsGeo = nearbyWays.map { it.points },
+            nearbyRoadsGeo = bundle.ways.map { it.points },
             nextTurnGeo = step.location,
             metersPerPixel = metersPerPixel
         )
@@ -260,27 +320,36 @@ class NavigationForegroundService : Service(), LocationListener {
             arrivalClock = arrivalClock,
             speedKmh = speedKmh,
             speedLimitKmh = speedLimitKmh,
+            headingDeg = headingDeg.roundToInt(),
+            isNightTheme = isNight,
+            laneGuidance = if (distToTurn <= 300) step.laneGuidance else null,
+            etleCameraAhead = cameraAhead,
             nextManeuver = nextStep?.maneuver,
             nextDistanceMeters = nextStep?.distanceMeters?.roundToInt(),
+            remainingStops = activeWaypoints.size,
             vehicleCursor = selectedVehicle,
             isRerouting = isReroutingNow,
-            vibrationLevel = vibLevel,
+            hapticCode = hapticCode,
             routeScreenCoords = projected.routeCoords,
             roadScreenPolylines = projected.roadPolylines,
             turnScreenPoint = projected.turnPoint
         )
     }
 
-    private fun triggerAutoReroute(currentPos: GeoPointD, destination: GeoPointD) {
+    private fun triggerAutoReroute(currentPos: GeoPointD, remainingTargets: List<GeoPointD>) {
         isReroutingNow = true
         offRouteCount = 0
         voiceGuidance.announceRerouting()
         serviceScope.launch {
-            val freshRoute = osrmRouter.fetchRoute(currentPos, destination, "driving")
+            val freshRoute = osrmRouter.fetchMultiStopRoute(
+                waypoints = listOf(currentPos) + remainingTargets,
+                profile = routingProfile
+            )
             if (freshRoute != null) {
                 activeOsmRoute = freshRoute
+                offlineCache.saveRoute(freshRoute)
                 currentStepIdx = 0
-                lastVibStage = 0
+                lastHapStage = 0
             }
             isReroutingNow = false
         }
@@ -291,7 +360,9 @@ class NavigationForegroundService : Service(), LocationListener {
         headingDeg: Double,
         speedKmh: Int,
         speedLimitKmh: Int,
-        nearbyWays: List<OsmRoadWay>
+        isNight: Boolean,
+        cameraAhead: Pair<Int, Int>?,
+        bundle: RoadContextBundle
     ): WatchNavPacket {
         val gmaps = GoogleMapsNotificationListener.liveNavState.value
         val distToTurn = gmaps?.distanceToTurnMeters ?: 0
@@ -302,17 +373,19 @@ class NavigationForegroundService : Service(), LocationListener {
         val arrivalClock = formatArrivalClock(eta)
         val isOverspeed = speedKmh > speedLimitKmh + 3
 
-        val vibLevel = when {
-            isOverspeed -> 2
-            gmaps != null -> computeVibrationCue(distToTurn)
-            else -> 0
-        }
+        val hapticCode = computeDirectionalHaptic(
+            maneuver = maneuver,
+            distMeters = distToTurn,
+            isOverspeed = isOverspeed,
+            hasCamera = cameraAhead != null && cameraAhead.first <= 220,
+            isRerouting = false
+        )
 
         val projected = VectorProjector.projectFrame(
             userPos = userGeo,
             headingDeg = headingDeg,
             routeGeo = emptyList(),
-            nearbyRoadsGeo = nearbyWays.map { it.points },
+            nearbyRoadsGeo = bundle.ways.map { it.points },
             nextTurnGeo = null,
             metersPerPixel = 0.85
         )
@@ -330,13 +403,55 @@ class NavigationForegroundService : Service(), LocationListener {
             arrivalClock = arrivalClock,
             speedKmh = speedKmh,
             speedLimitKmh = speedLimitKmh,
+            headingDeg = headingDeg.roundToInt(),
+            isNightTheme = isNight,
+            etleCameraAhead = cameraAhead,
             vehicleCursor = selectedVehicle,
             isRerouting = false,
-            vibrationLevel = vibLevel,
+            hapticCode = hapticCode,
             routeScreenCoords = syntheticRoute,
             roadScreenPolylines = projected.roadPolylines,
             turnScreenPoint = syntheticTurnPt
         )
+    }
+
+    /**
+     * Memetakan manuver & peringatan ke pola getar arah (Directional Haptics):
+     * 1=Kiri (2x), 2=Kanan (3x), 3=ETLE/Overspeed (long), 4=Sampai, 5=Re-route
+     */
+    private fun computeDirectionalHaptic(
+        maneuver: ManeuverCode,
+        distMeters: Int,
+        isOverspeed: Boolean,
+        hasCamera: Boolean,
+        isRerouting: Boolean
+    ): Int {
+        if (isRerouting) return 5
+        if (isOverspeed || hasCamera) return 3
+        if (maneuver == ManeuverCode.ARRIVE && distMeters <= 30) return 4
+
+        val dirCode = when (maneuver) {
+            ManeuverCode.LEFT, ManeuverCode.SLIGHT_LEFT, ManeuverCode.SHARP_LEFT -> 1
+            ManeuverCode.RIGHT, ManeuverCode.SLIGHT_RIGHT, ManeuverCode.SHARP_RIGHT, ManeuverCode.UTURN -> 2
+            else -> 0
+        }
+        if (dirCode == 0) return 0
+
+        return when {
+            distMeters <= 30 && lastHapStage < 2 -> {
+                lastHapStage = 2
+                dirCode
+            }
+            distMeters in 31..110 && lastHapStage < 1 -> {
+                lastHapStage = 1
+                dirCode
+            }
+            distMeters > 160 -> {
+                lastHapStage = 0
+                0
+            }
+            else -> 0
+        }
     }
 
     private fun formatArrivalClock(etaMinutes: Int): String {
@@ -355,29 +470,27 @@ class NavigationForegroundService : Service(), LocationListener {
         }
     }
 
-    private fun computeVibrationCue(distMeters: Int): Int {
-        return when {
-            distMeters <= 30 && lastVibStage < 2 -> {
-                lastVibStage = 2
-                2
-            }
-            distMeters in 31..110 && lastVibStage < 1 -> {
-                lastVibStage = 1
-                1
-            }
-            distMeters > 160 -> {
-                lastVibStage = 0
-                0
-            }
-            else -> 0
-        }
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         _isRunning.value = false
         runCatching { locationManager.removeUpdates(this) }
-        wearBridge.sendIdle(activeSource.wireValue)
+
+        // Kirim Ringkasan Perjalanan ke Watch Fit 5 Pro jika jarak tempuh > 100 meter
+        val elapsedMin = (((System.currentTimeMillis() - tripStartMs) / 60_000.0)).roundToInt().coerceAtLeast(1)
+        if (tripDistanceM >= 100.0) {
+            val avgKmh = ((tripDistanceM / 1000.0) / (elapsedMin / 60.0)).roundToInt()
+            val summary = TripSummary(
+                distanceMeters = tripDistanceM.roundToInt(),
+                durationMinutes = elapsedMin,
+                avgSpeedKmh = avgKmh,
+                maxSpeedKmh = tripMaxSpeedKmh
+            )
+            _lastTripSummary.value = summary
+            wearBridge.sendTripSummary(summary)
+        } else {
+            wearBridge.sendIdle(activeSource.wireValue)
+        }
+
         wearBridge.release()
         voiceGuidance.release()
         serviceScope.cancel()
@@ -399,7 +512,7 @@ class NavigationForegroundService : Service(), LocationListener {
 
     private fun buildNotification(content: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("FitNav Pro → Watch Fit 5 Pro")
+            .setContentTitle("FitNav Pro v3 → Watch Fit 5 Pro")
             .setContentText(content)
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setOngoing(true)

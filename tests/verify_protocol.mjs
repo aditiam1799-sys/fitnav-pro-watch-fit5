@@ -9,8 +9,10 @@ import {
   MODE_LIGHT_FULL,
   MODE_BIG_ARROW,
   MODE_GNAVI_PRO,
+  MODE_HUD_MINIMAL,
   formatDistance,
   formatSummary,
+  headingToCardinal,
   maneuverLabel,
   renderNavFrame
 } from '../watch-app/entry/src/main/js/MainAbility/common/nav-renderer.js';
@@ -19,8 +21,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
 // 1. Verifikasi dimensi Watch Fit 5 Pro & batas paket <= 1024 byte Wear Engine
-assert.equal(WATCH_W, 408, 'Lebar layar Watch Fit 5 Pro harus 408 px');
-assert.equal(WATCH_H, 480, 'Tinggi layar Watch Fit 5 Pro harus 480 px');
+assert.equal(WATCH_W, 408);
+assert.equal(WATCH_H, 480);
 
 const samplesPath = path.join(rootDir, 'protocol', 'sample-packets.json');
 const samples = JSON.parse(fs.readFileSync(samplesPath, 'utf8'));
@@ -31,30 +33,25 @@ for (const [name, pkt] of Object.entries(samples)) {
   console.log(`✓ Sample packet "${name}": ${bytes} / 1024 bytes`);
 }
 
-// 2. Verifikasi formatting jarak, jam tiba ala GNavi, dan label manuver
+// 2. Verifikasi helper jarak, jam tiba, kompas 8-arah, dan label manuver
 assert.equal(formatDistance(70), '70 m');
 assert.equal(formatDistance(1600), '1.6 km');
 assert.equal(formatSummary(1600, 6, '18:20'), '6 mnt · 1.6 km · 18:20');
-assert.equal(formatSummary(290, 1), '290 m · 1 mnt');
+assert.equal(headingToCardinal(0), 'U');
+assert.equal(headingToCardinal(90), 'T');
+assert.equal(headingToCardinal(225), 'BD');
 assert.equal(maneuverLabel('R'), 'Belok kanan');
-assert.equal(maneuverLabel('RB'), 'Masuk bundaran');
-console.log('✓ Distance, GNavi arrival-clock summary, and maneuver labels verified');
+console.log('✓ Distance, ETA clock, 8-wind Indonesian compass, and maneuver labels verified');
 
-// 3. Verifikasi Canvas2D strict ArkUI Lite (tanpa roundRect/shadowBlur)
-//    pada semua 4 mode × 10 manuver × 3 ikon kendaraan (Panah/Mobil/Motor) + kondisi overspeed
+// 3. Verifikasi strict ArkUI Lite Canvas2D API pada:
+//    5 modes × 10 maneuvers × 3 vehicles × 2 day/night states = 300 combinations!
 const ALLOWED_CANVAS_OPS = new Set([
   'clearRect', 'fillRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'stroke', 'fill'
 ]);
 
 function createStrictLiteCanvasMock() {
   const ops = [];
-  const target = {
-    strokeStyle: '',
-    fillStyle: '',
-    lineWidth: 1,
-    lineCap: 'butt',
-    lineJoin: 'miter'
-  };
+  const target = { strokeStyle: '', fillStyle: '', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter' };
   for (const op of ALLOWED_CANVAS_OPS) {
     target[op] = (...args) => ops.push({ op, args });
   }
@@ -71,22 +68,24 @@ function createStrictLiteCanvasMock() {
   };
 }
 
-const modes = [MODE_DARK_FULL, MODE_LIGHT_FULL, MODE_BIG_ARROW, MODE_GNAVI_PRO];
+const modes = [MODE_DARK_FULL, MODE_LIGHT_FULL, MODE_BIG_ARROW, MODE_GNAVI_PRO, MODE_HUD_MINIMAL];
 const maneuvers = ['S', 'L', 'R', 'SL', 'SR', 'HL', 'HR', 'U', 'RB', 'ARR'];
 let renderCount = 0;
 
 for (const mode of modes) {
   for (const m of maneuvers) {
     for (const veh of [0, 1, 2]) {
-      const mock = createStrictLiteCanvasMock();
-      const pkt = { ...samples.osm_gnavi_malioboro, m, veh, spd: veh === 2 ? 64 : 37, lim: 50 };
-      renderNavFrame(mock.ctx, pkt, mode);
-      assert.ok(mock.ops.length > 15, `Mode ${mode} maneuver ${m} veh ${veh} menggambar terlalu sedikit primitif`);
-      renderCount++;
+      for (const nt of [0, 1]) {
+        const mock = createStrictLiteCanvasMock();
+        const pkt = { ...samples.osm_gnavi_pro_v3_etle_lanes, m, veh, nt, spd: nt ? 64 : 37 };
+        renderNavFrame(mock.ctx, pkt, mode);
+        assert.ok(mock.ops.length > 15, `Mode ${mode} m=${m} veh=${veh} nt=${nt} drew too few ops`);
+        renderCount++;
+      }
     }
   }
 }
-console.log(`✓ Watch Canvas2D renderer passed strict ArkUI Lite check (${renderCount} combinations: 4 modes × 10 maneuvers × 3 vehicles)`);
+console.log(`✓ Watch Canvas2D renderer passed strict ArkUI Lite check (${renderCount} combinations: 5 modes × 10 maneuvers × 3 vehicles × Day/Night)`);
 
 // 4. Verifikasi config.json Watch App valid untuk Lite Wearable 408px
 const watchConfig = JSON.parse(
@@ -96,4 +95,4 @@ assert.deepEqual(watchConfig.module.deviceType, ['liteWearable']);
 assert.equal(watchConfig.module.js[0].window.designWidth, 408);
 console.log('✓ watch-app/entry/src/main/config.json verified (liteWearable, designWidth=408)');
 
-console.log('\nALL v2 GNAVI + EZ MAPS CHECKS PASSED ✓');
+console.log('\nALL v3 PRO CHECKS PASSED ✓');

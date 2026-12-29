@@ -6,9 +6,12 @@ import com.fitnav.pro.model.ManeuverCode
 import java.util.Locale
 
 /**
- * Panduan suara navigasi Bahasa Indonesia (TextToSpeech Android),
- * seperti tombol speaker pada aplikasi G Navigation (GNavi).
- * Cocok untuk intercom helm Bluetooth saat naik motor.
+ * Panduan suara navigasi Bahasa Indonesia (TextToSpeech Android):
+ * - Belokan 300 m, 100 m, sekarang
+ * - Peringatan kamera ETLE / Speed Camera di depan
+ * - Peringatan batas kecepatan terlampaui (Overspeed)
+ * - Auto Re-Route saat keluar jalur
+ * Dapat di-mute langsung dari layar Huawei Watch Fit 5 Pro.
  */
 class VoiceGuidanceManager(context: Context) : TextToSpeech.OnInitListener {
 
@@ -20,6 +23,7 @@ class VoiceGuidanceManager(context: Context) : TextToSpeech.OnInitListener {
 
     private var lastSpokenKey: String = ""
     private var lastOverspeedSpokenMs: Long = 0L
+    private var lastCameraSpokenMs: Long = 0L
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
@@ -48,6 +52,15 @@ class VoiceGuidanceManager(context: Context) : TextToSpeech.OnInitListener {
             else -> "Dalam tiga ratus meter, ${maneuver.spokenId} ke $streetName"
         }
         speak(phrase)
+    }
+
+    fun announceSpeedCamera(distMeters: Int, limitKmh: Int) {
+        if (!isEnabled || !isReady) return
+        val now = System.currentTimeMillis()
+        if (now - lastCameraSpokenMs < 25_000L) return
+        lastCameraSpokenMs = now
+        val rounded = ((distMeters / 50) * 50).coerceAtLeast(50)
+        speak("Perhatian, kamera ETLE $rounded meter di depan. Batas kecepatan $limitKmh kilometer per jam.")
     }
 
     fun announceOverspeed(limitKmh: Int) {

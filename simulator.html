@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FitNav Pro v2 — Simulator Watch Fit 5 Pro (GNavi + EZ Maps)</title>
+  <title>FitNav Pro v3 — Simulator Watch Fit 5 Pro (Pro Navigation Suite)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
@@ -28,9 +28,7 @@
       60% { transform: translateX(-2px); }
       80% { transform: translateX(2px); }
     }
-    .haptic-pulse {
-      animation: hapticShake 0.28s ease-in-out 2;
-    }
+    .haptic-pulse { animation: hapticShake 0.28s ease-in-out 2; }
     .watch-screen-wrap {
       width: 286px;
       height: 336px;
@@ -41,11 +39,7 @@
       cursor: pointer;
     }
     @media (min-width: 1024px) {
-      .watch-screen-wrap {
-        width: 326px;
-        height: 384px;
-        border-radius: 50px;
-      }
+      .watch-screen-wrap { width: 326px; height: 384px; border-radius: 50px; }
     }
   </style>
 </head>
@@ -55,46 +49,41 @@
     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight">FitNav Pro v2 · Simulator</h1>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">FitNav Pro v3 · Simulator</h1>
           <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">
             Watch Fit 5 Pro · 408×480
           </span>
           <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
-            GNavi + EZ Maps Edition
+            Pro Suite · 5 Mode
           </span>
         </div>
         <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
-          4 Mode Tampilan · Batas Kecepatan + Overspeed · Jam Tiba · Ikon Mobil/Motor · Auto Re-route · TTS Indonesia · Tombol Stop ×
+          Lane Guidance · Kamera ETLE · Directional Haptics (Kiri 2× / Kanan 3×) · Auto Siang/Malam · HUD Minimal · Kompas · Quick-POI · Trip Summary
         </p>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]">
-          <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
-          <span id="connBadgeText">Wear Engine P2P Aktif</span>
-        </span>
-      </div>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs">
+        <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+        <span id="connBadgeText">Wear Engine P2P v3</span>
+      </span>
     </div>
 
-    <!-- Main 2-Column Layout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- Left: Huawei Watch Fit 5 Pro Hardware Frame -->
+      <!-- Left: Watch Fit 5 Pro Hardware -->
       <div class="lg:col-span-5 flex flex-col items-center gap-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5">
         <div class="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-          <span class="font-medium text-[var(--foreground)]">Layar Jam (Ketuk: Ganti 4 Mode)</span>
+          <span class="font-medium text-[var(--foreground)]">Layar Jam (Ketuk: 5 Mode)</span>
           <span id="vibIndicator" class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] transition-colors">
-            Getar: Siaga
+            Haptic: Siaga
           </span>
         </div>
 
-        <!-- Watch Titanium/Gold Bezel + Crown + Side Button -->
         <div id="watchFrame" class="relative flex items-center justify-center my-1">
           <div class="relative p-3 rounded-[56px] shadow-xl" style="background: linear-gradient(145deg, #dfd3be 0%, #9b8d75 50%, #4b4338 100%);">
             <div class="p-2 rounded-[48px]" style="background:#05070b;">
-              <div id="watchScreen" class="watch-screen-wrap" title="Ketuk layar jam untuk mengganti mode tampilan">
+              <div id="watchScreen" class="watch-screen-wrap" title="Ketuk layar untuk mengganti 5 mode tampilan">
                 <canvas id="watchCanvas" width="408" height="480" class="w-full h-full block"></canvas>
 
-                <!-- Mode 0 / 1 Overlay Typography (EZ Maps Dark / Light) -->
+                <!-- Mode 0 / 1 Overlay -->
                 <div id="overlayFull" class="hidden absolute inset-0 pointer-events-none flex flex-col justify-between">
                   <div class="pl-[27.5%] pr-[6.5%] pt-[5.8%] h-[25.5%] flex flex-col justify-center">
                     <div class="flex items-center justify-between gap-1">
@@ -103,8 +92,6 @@
                     </div>
                     <span id="fullStreet" class="text-xs sm:text-sm font-medium truncate mt-1" style="color:#cbd5e1;">Jalan Malioboro</span>
                   </div>
-
-                  <!-- Left Speed Limit + Speedometer text (Mode 0/1) -->
                   <div class="absolute left-[5.4%] top-[36.6%] w-[15.7%] h-[27.5%] flex flex-col items-center justify-between">
                     <span id="ezLimitNum" class="font-extrabold text-sm sm:text-base pt-[18%]" style="color:#0f172a;">50</span>
                     <div class="flex flex-col items-center pb-[12%] leading-none">
@@ -112,13 +99,12 @@
                       <span class="text-[9px]" style="color:#e2e8f0;">km/h</span>
                     </div>
                   </div>
-
                   <div class="pb-[3.8%] flex justify-center">
                     <span id="fullSummary" class="text-xs font-semibold tabular-nums" style="color:#e2e8f0;">6 mnt · 1.6 km · 18:20</span>
                   </div>
                 </div>
 
-                <!-- Mode 2 Overlay Typography (Panah Besar) -->
+                <!-- Mode 2 Overlay (Panah Besar) -->
                 <div id="overlayBig" class="hidden absolute inset-0 pointer-events-none flex flex-col justify-between items-center text-center">
                   <div class="pt-[25%] px-4 flex flex-col items-center">
                     <span id="bigDist" class="font-extrabold tracking-tight leading-none text-3xl sm:text-[38px]" style="color:#ffffff;">70 m</span>
@@ -130,19 +116,16 @@
                   </div>
                 </div>
 
-                <!-- Mode 3 Overlay Typography (GNavi Pro!) -->
+                <!-- Mode 3 Overlay (GNavi Pro Day/Night) -->
                 <div id="overlayGnavi" class="absolute inset-0 pointer-events-none flex flex-col justify-between">
-                  <!-- Top ETA + Distance + Arrival Clock Pill -->
                   <div class="pt-[4.8%] flex justify-center">
                     <span id="gnaviTopText" class="text-xs sm:text-[13px] font-semibold tabular-nums" style="color:#ffffff;">6 mnt · 1.6 km · 18:20</span>
                   </div>
 
-                  <!-- Next Turn Chip -->
-                  <div id="gnaviNextChip" class="absolute right-[4%] top-[14%] px-2.5 py-0.5 rounded-full text-[11px] font-semibold shadow" style="background:rgba(24,30,41,0.92); color:#e2e8f0;">
+                  <div id="gnaviNextChip" class="absolute left-[23%] top-[14%] px-2.5 py-0.5 rounded-full text-[11px] font-semibold shadow" style="background:rgba(24,30,41,0.92); color:#e2e8f0;">
                     Lalu ↰ 130 m
                   </div>
 
-                  <!-- Left Speed Limit + Speedometer text (Mode 3) -->
                   <div class="absolute left-[5.4%] top-[25.8%] w-[15.7%] h-[27.5%] flex flex-col items-center justify-between">
                     <span id="gnLimitNum" class="font-extrabold text-sm sm:text-base pt-[18%]" style="color:#0f172a;">50</span>
                     <div class="flex flex-col items-center pb-[12%] leading-none">
@@ -151,18 +134,49 @@
                     </div>
                   </div>
 
-                  <!-- Bottom Dark Dock: Yellow Distance + White Street + Clickable Stop X -->
-                  <div class="h-[25.5%] flex items-center justify-between pl-[36%] pr-[6.2%] pb-[2%]">
-                    <div class="min-w-0 flex flex-col justify-center">
+                  <div class="h-[25.5%] flex items-center justify-between pl-[5.5%] pr-[5.5%] pb-[2%]">
+                    <button id="watchMuteBtn1" title="Mute / Unmute Suara HP"
+                      class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold cursor-pointer"
+                      style="color:#93c5fd;">🔊</button>
+                    <div class="min-w-0 flex-1 pl-[16%] flex flex-col justify-center">
                       <span id="gnaviDist" class="font-extrabold tracking-tight leading-none text-2xl sm:text-[28px]" style="color:#facc15;">70 m</span>
                       <span id="gnaviStreet" class="text-xs sm:text-sm font-medium truncate mt-1" style="color:#f1f5f9;">Jalan Malioboro</span>
                     </div>
-                    <button id="watchStopBtn" title="Hentikan Navigasi dari Jam"
-                      class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold cursor-pointer hover:opacity-80"
-                      style="color:#f1f5f9; background:transparent;">
-                      ×
-                    </button>
+                    <button id="watchStopBtn1" title="Hentikan Navigasi & Lihat Ringkasan"
+                      class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold cursor-pointer"
+                      style="color:#f1f5f9;">×</button>
                   </div>
+                </div>
+
+                <!-- Mode 4 Overlay (HUD Minimal Pitch-Black AMOLED) -->
+                <div id="overlayHud" class="hidden absolute inset-0 pointer-events-none flex flex-col justify-between items-center text-center">
+                  <div class="pt-[4.6%]">
+                    <span id="hudTopText" class="text-xs font-semibold tabular-nums" style="color:#e2e8f0;">6 mnt · 1.6 km · 18:20</span>
+                  </div>
+                  <div class="absolute left-[4.9%] top-[25%] w-[15.7%] h-[27.5%] flex flex-col items-center justify-between">
+                    <span id="hudLimitNum" class="font-extrabold text-sm sm:text-base pt-[18%]" style="color:#0f172a;">50</span>
+                    <div class="flex flex-col items-center pb-[12%] leading-none">
+                      <span id="hudSpdNum" class="font-extrabold text-sm sm:text-base" style="color:#ffffff;">37</span>
+                      <span class="text-[9px]" style="color:#e2e8f0;">km/h</span>
+                    </div>
+                  </div>
+                  <div class="pt-[34%] px-4 flex flex-col items-center">
+                    <span id="hudDist" class="font-extrabold leading-none text-4xl sm:text-[44px]" style="color:#facc15;">70 m</span>
+                    <span id="hudStreet" class="text-xs sm:text-sm font-semibold truncate max-w-[240px] mt-1" style="color:#f1f5f9;">Jalan Malioboro</span>
+                    <span id="hudNext" class="text-xs mt-0.5" style="color:#94a3b8;">Lalu ↰ 130 m</span>
+                  </div>
+                  <div class="w-full px-[9.5%] pb-[4.2%] flex items-center justify-between">
+                    <button id="watchMuteBtn2" class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-sm cursor-pointer" style="color:#93c5fd;">🔊</button>
+                    <span id="hudCompass" class="text-xs font-mono font-semibold" style="color:#cbd5e1;">U · 15°</span>
+                    <button id="watchStopBtn2" class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold cursor-pointer" style="color:#f1f5f9;">×</button>
+                  </div>
+                </div>
+
+                <!-- ETLE Speed Camera Alert Banner -->
+                <div id="etleBanner" class="hidden absolute inset-x-0 top-[14%] flex justify-center pointer-events-none">
+                  <span id="etleText" class="px-3 py-1 rounded-full text-xs font-bold shadow-lg" style="background:#dc2626; color:#ffffff;">
+                    📷 ETLE 180 m · 50
+                  </span>
                 </div>
 
                 <!-- Auto Re-Routing Banner -->
@@ -172,12 +186,16 @@
                   </span>
                 </div>
 
-                <!-- Stopped / Idle Screen -->
-                <div id="idleOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-6" style="background:#060911;">
-                  <span class="text-2xl font-bold" style="color:#3b82f6;">FitNav Pro</span>
-                  <span class="text-xs font-semibold mt-2" style="color:#22c55e;">Navigasi dihentikan dari jam</span>
-                  <span class="text-xs mt-4" style="color:#cbd5e1;">Kirim perintah <code style="color:#93c5fd;">act: "stop"</code> ke HP Android</span>
-                  <span class="text-xs mt-5 px-3 py-1.5 rounded-full" style="background:#1e293b; color:#ffffff;">Ketuk layar untuk lanjutkan</span>
+                <!-- Trip Summary Overlay (on Stop) -->
+                <div id="summaryOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-6" style="background:#060911;">
+                  <span class="text-lg font-bold" style="color:#22c55e;">Perjalanan Selesai</span>
+                  <div class="mt-3 space-y-1 text-xs font-mono" style="color:#f1f5f9;">
+                    <div id="sumDist">Jarak: 1.6 km</div>
+                    <div id="sumDur">Durasi: 6 mnt</div>
+                    <div id="sumAvg">Rata-rata: 34 km/h</div>
+                    <div id="sumMax">Maksimal: 54 km/h</div>
+                  </div>
+                  <span class="text-[11px] mt-4 px-3 py-1.5 rounded-full" style="background:#1e293b; color:#ffffff;">Ketuk layar untuk mulai lagi</span>
                 </div>
 
                 <!-- Mode Switch Toast -->
@@ -190,91 +208,79 @@
             </div>
           </div>
 
-          <!-- Rotating Crown -->
-          <button id="crownBtn" title="Tekan Crown: Ganti Mode"
+          <button id="crownBtn" title="Tekan Crown: Ganti 5 Mode"
             class="absolute -right-2.5 top-[27%] w-2.5 h-11 rounded-r-md border-l border-black/30 cursor-pointer"
             style="background: linear-gradient(180deg, #ede5d5, #8c7e68, #dcd1bc);"></button>
-          <!-- Side Button -->
-          <button id="sideBtn" title="Tombol Samping: Play / Pause Simulasi"
+          <button id="sideBtn" title="Tombol Samping: Play / Pause"
             class="absolute -right-2 top-[56%] w-2 h-14 rounded-r-md border-l border-black/30 cursor-pointer"
             style="background: linear-gradient(180deg, #bfb39c, #6e6350);"></button>
         </div>
 
-        <!-- 4 Display Mode Buttons -->
+        <!-- 5 Display Mode Buttons -->
         <div class="w-full space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button data-mode="0" class="mode-btn px-2 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer">
-              1. Peta Penuh
-            </button>
-            <button data-mode="1" class="mode-btn px-2 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer">
-              2. Peta Terang
-            </button>
-            <button data-mode="2" class="mode-btn px-2 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer">
-              3. Panah Besar
-            </button>
-            <button data-mode="3" class="mode-btn px-2 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer">
-              4. GNavi Pro ★
-            </button>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <button data-mode="0" class="mode-btn px-2 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer">1. Peta Penuh</button>
+            <button data-mode="1" class="mode-btn px-2 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer">2. Peta Terang</button>
+            <button data-mode="2" class="mode-btn px-2 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer">3. Panah Besar</button>
+            <button data-mode="3" class="mode-btn px-2 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer">4. GNavi Pro ★</button>
+            <button data-mode="4" class="mode-btn col-span-2 sm:col-span-2 px-2 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer">5. HUD Minimal (Hemat Baterai)</button>
           </div>
-          <p id="modeDesc" class="text-xs text-center text-[var(--muted-foreground)]">
-            Gaya G Navigation: ETA+jam tiba di atas, batas kecepatan di kiri, dock kuning + tombol Stop × di bawah.
-          </p>
+          <p id="modeDesc" class="text-xs text-center text-[var(--muted-foreground)]"></p>
         </div>
       </div>
 
-      <!-- Right: Android Companion App + GNavi Controls + Live Packet Inspector -->
+      <!-- Right: Android Companion Pro Controls + Packet Inspector -->
       <div class="lg:col-span-7 space-y-4">
-
-        <!-- Phone Live GNavi Turn Banner Preview -->
+        <!-- Phone HUD -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Phone HUD (GNavi Style)</span>
-              <span id="overspeedPill" class="hidden px-2 py-0.5 rounded-full text-xs font-bold" style="background:var(--error); color:#ffffff;">
-                ⚠ OVERSPEED
-              </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Phone HUD v3</span>
+              <span id="overspeedPill" class="hidden px-2 py-0.5 rounded-full text-xs font-bold" style="background:var(--error); color:#fff;">⚠ OVERSPEED</span>
+              <span id="stopCountPill" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">1 Tujuan</span>
             </div>
-            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-              <input id="ttsToggle" type="checkbox" class="accent-[var(--primary)]" />
-              <span>Suara TTS Indonesia</span>
-            </label>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input id="nightToggle" type="checkbox" class="accent-[var(--primary)]" />
+                <span>Mode Malam</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input id="ttsToggle" type="checkbox" class="accent-[var(--primary)]" />
+                <span>TTS ID</span>
+              </label>
+            </div>
           </div>
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
             <div>
               <div id="phoneMainTurn" class="text-sm font-bold">70 m · Belok kanan ke Jalan Malioboro</div>
-              <div id="phoneNextTurn" class="text-xs text-[var(--muted-foreground)] mt-0.5">Berikutnya: ↰ 130 m · Belok kiri ke Jl. K.H. Ahmad Dahlan</div>
+              <div id="phoneNextTurn" class="text-xs text-[var(--muted-foreground)] mt-0.5">Berikutnya: ↰ 130 m · Lajur: L|S|R*</div>
             </div>
-            <div id="phoneEtaBox" class="text-right text-xs font-mono tabular-nums">
-              <div id="phoneClock" class="font-bold text-[var(--foreground)]">Tiba 18:20</div>
+            <div class="text-right text-xs font-mono tabular-nums">
+              <div id="phoneClock" class="font-bold">Tiba 18:20</div>
               <div id="phoneRem" class="text-[var(--muted-foreground)]">6 mnt · 1.6 km</div>
             </div>
           </div>
         </div>
 
-        <!-- Hybrid Source & GNavi Feature Controls -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+        <!-- Pro Feature Triggers -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold">Kontrol Companion Android</h2>
+            <h2 class="text-sm font-bold">Fitur Profesional (Riset GNavi + Indonesia)</h2>
             <div class="inline-flex p-1 rounded-xl bg-[var(--secondary)]">
-              <button id="tabOsm" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
-                OSM Mandiri
-              </button>
-              <button id="tabGmaps" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
-                Google Maps Mirror
-              </button>
+              <button id="tabOsm" class="px-3 py-1 text-xs font-semibold rounded-lg cursor-pointer">OSM Hindari Tol</button>
+              <button id="tabGmaps" class="px-3 py-1 text-xs font-semibold rounded-lg cursor-pointer">Google Maps Mirror</button>
             </div>
           </div>
 
-          <!-- Speed Limit, Overspeed Slider & Vehicle Icon -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
             <div class="space-y-1.5">
               <div class="flex justify-between text-xs">
-                <span class="text-[var(--muted-foreground)]">Kecepatan GPS (uji Overspeed)</span>
+                <span class="text-[var(--muted-foreground)]">Kecepatan GPS</span>
                 <span id="spdReadout" class="font-mono font-bold tabular-nums">37 km/h</span>
               </div>
               <input id="speedSlider" type="range" min="0" max="85" value="37" class="w-full accent-[var(--primary)] cursor-pointer" />
               <div class="flex items-center gap-1.5 text-xs">
-                <span class="text-[var(--muted-foreground)]">Batas Jalan:</span>
+                <span class="text-[var(--muted-foreground)]">Batas:</span>
                 <button data-lim="30" class="lim-btn px-2 py-0.5 rounded border border-[var(--border)] cursor-pointer">30</button>
                 <button data-lim="50" class="lim-btn px-2 py-0.5 rounded border border-[var(--border)] cursor-pointer">50</button>
                 <button data-lim="60" class="lim-btn px-2 py-0.5 rounded border border-[var(--border)] cursor-pointer">60</button>
@@ -282,783 +288,530 @@
             </div>
 
             <div class="space-y-1.5">
-              <span class="block text-xs text-[var(--muted-foreground)]">Ikon Kendaraan di Peta</span>
+              <span class="block text-xs text-[var(--muted-foreground)]">Ikon Kendaraan &amp; Simulasi Peringatan</span>
               <div class="grid grid-cols-3 gap-1.5">
-                <button data-veh="1" class="veh-btn px-2 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer">🚗 Mobil</button>
-                <button data-veh="2" class="veh-btn px-2 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer">🏍 Motor</button>
-                <button data-veh="0" class="veh-btn px-2 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer">➤ Panah</button>
+                <button data-veh="2" class="veh-btn px-2 py-1 rounded-lg text-xs font-semibold border cursor-pointer">🏍 Motor</button>
+                <button data-veh="1" class="veh-btn px-2 py-1 rounded-lg text-xs font-semibold border cursor-pointer">🚗 Mobil</button>
+                <button data-veh="0" class="veh-btn px-2 py-1 rounded-lg text-xs font-semibold border cursor-pointer">➤ Panah</button>
               </div>
-              <button id="rerouteTestBtn" class="w-full mt-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] cursor-pointer">
-                ⟳ Simulasi Salah Jalan (Auto Re-route)
-              </button>
+              <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                <button id="etleToggleBtn" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] cursor-pointer">📷 Simulasi ETLE</button>
+                <button id="rerouteTestBtn" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] cursor-pointer">⟳ Auto Re-route</button>
+              </div>
             </div>
           </div>
 
-          <!-- OSM Panel -->
-          <div id="panelOsm" class="space-y-3">
+          <!-- One-Tap Quick POI (adds waypoint) -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Tambah Stop 1-Ketuk:</span>
+            <button class="poi-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer" data-poi="SPBU Pertamina">⛽ SPBU</button>
+            <button class="poi-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer" data-poi="Masjid Syuhada">🕌 Masjid</button>
+            <button class="poi-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer" data-poi="Bengkel Motor">🔧 Bengkel</button>
+            <button class="poi-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer" data-poi="ATM Center">🏧 ATM</button>
+          </div>
+
+          <!-- OSM Playback -->
+          <div id="panelOsm" class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <button id="playBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
-                ⏸ Jeda Simulasi
-              </button>
-              <button id="resetBtn" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer">
-                ↺ Ulangi Rute
-              </button>
-              <span id="progressPct" class="ml-auto font-mono text-xs text-[var(--muted-foreground)] tabular-nums">18%</span>
+              <button id="playBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">⏸ Jeda</button>
+              <button id="resetBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer">↺ Ulangi</button>
+              <span class="text-xs text-[var(--muted-foreground)]">Directional Haptics: Kiri 2× · Kanan 3×</span>
+              <span id="progressPct" class="ml-auto font-mono text-xs tabular-nums">18%</span>
             </div>
             <input id="progressSlider" type="range" min="0" max="1000" value="180" class="w-full accent-[var(--primary)] cursor-pointer" />
           </div>
 
-          <!-- Google Maps Mirror Panel -->
-          <div id="panelGmaps" class="hidden space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="gmTitle" type="text" value="70 m · Belok kanan" class="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
-              <input id="gmText" type="text" value="Jalan Malioboro" class="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="gmSub" type="text" value="6 mnt (1.6 km) · Tiba 18:20" class="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
-              <button id="gmApplyBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
-                Kirim Notifikasi ke Jam
-              </button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button class="gm-preset px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer"
-                data-t="70 m · Belok kanan" data-x="Jalan Malioboro" data-s="6 mnt (1.6 km)">Belok Kanan 70m</button>
-              <button class="gm-preset px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer"
-                data-t="30 m · Belok kiri" data-x="Jl. Jend. Sudirman" data-s="4 mnt (1.1 km)">Belok Kiri 30m</button>
-              <button class="gm-preset px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer"
-                data-t="80 m · Masuk bundaran" data-x="Bundaran HI" data-s="5 mnt (1.4 km)">Bundaran 80m</button>
+          <!-- Google Maps Mirror -->
+          <div id="panelGmaps" class="hidden space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="gmTitle" type="text" value="70 m · Belok kanan" class="px-3 py-1.5 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+              <input id="gmText" type="text" value="Jalan Malioboro" class="px-3 py-1.5 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+              <button id="gmApplyBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Kirim ke Jam</button>
             </div>
           </div>
         </div>
 
-        <!-- Live Wear Engine P2P Packet Inspector -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+        <!-- Live Wear Engine v3 Packet Inspector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold">Inspektor Paket Bluetooth (Wear Engine P2P v2)</h2>
-              <p class="text-xs text-[var(--muted-foreground)]">Semua fitur GNavi tetap ringkas di bawah batas 1024 byte</p>
+              <h2 class="text-sm font-bold">Inspektor Paket Bluetooth (Wear Engine P2P v3)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Termasuk Lane Guidance, ETLE, Kompas, Mode Malam, &amp; Directional Haptics (&lt; 1 KB)</p>
             </div>
-            <span id="byteBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--secondary)] tabular-nums">
-              0 / 1024 B
-            </span>
+            <span id="byteBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--secondary)] tabular-nums">0 / 1024 B</span>
           </div>
           <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
             <div id="byteBar" class="h-full rounded-full transition-all" style="width:30%; background: var(--success);"></div>
           </div>
-          <pre id="packetPre" class="text-xs font-mono p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--code-foreground)] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-40 overflow-y-auto"></pre>
+          <pre id="packetPre" class="text-xs font-mono p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--code-foreground)] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-36 overflow-y-auto"></pre>
         </div>
-
       </div>
     </div>
   </div>
 
   <script>
-    const WATCH_W = 408;
-    const WATCH_H = 480;
-    const USER_X = 204;
-    const USER_Y = 370;
-
+    const WATCH_W = 408, WATCH_H = 480, USER_X = 204, USER_Y = 370;
     const MODE_DESCS = [
-      'Area peta luas, mode gelap AMOLED lebih hemat baterai + widget batas kecepatan kiri.',
-      'Lebih jelas di bawah matahari terik (3000 nits) + widget batas kecepatan kiri.',
-      'Petunjuk panah raksasa cepat dibaca sambil naik motor + mini-map di bawah.',
-      'Gaya G Navigation: ETA+jam tiba atas, batas kecepatan kiri, panah putih di tikungan biru, dock kuning + tombol Stop × bawah.'
+      'Area peta luas mode gelap AMOLED + batas kecepatan + kompas + lane guidance.',
+      'Kontras tinggi 3000 nits untuk siang terik + batas kecepatan + lane guidance.',
+      'Panah besar cepat dibaca sambil naik motor + lane bar + mini-map di bawah.',
+      'GNavi Pro (Auto Siang/Malam): ETA+jam tiba, batas kecepatan, kompas, lane bar, ETLE, tombol Mute & Stop.',
+      'HUD Minimal AMOLED hitam pekat: hemat baterai maksimal untuk touring jauh + lane guidance & kompas.'
     ];
-    const MODE_NAMES = ['1. Peta Penuh', '2. Peta Terang', '3. Panah Besar', '4. GNavi Pro'];
+    const MODE_NAMES = ['1. Peta Penuh', '2. Peta Terang', '3. Panah Besar', '4. GNavi Pro', '5. HUD Minimal'];
 
     const THEMES = {
-      dark: {
-        bg: '#080D16', roadCasing: '#131D2E', roadFill: '#24344D', traveledFill: '#475569',
-        routeGlow: '#1D4ED8', routeFill: '#3B82F6', turnRing: '#080D16', turnDot: '#FACC15',
-        userOuter: '#FFFFFF', userInner: '#2563EB', cardBg: '#0D1422', cardBorder: '#1E293B', arrowColor: '#22C55E', divider: '#1E293B'
-      },
-      light: {
-        bg: '#E8EEF6', roadCasing: '#CBD5E1', roadFill: '#FFFFFF', traveledFill: '#94A3B8',
-        routeGlow: '#93C5FD', routeFill: '#2563EB', turnRing: '#FFFFFF', turnDot: '#F59E0B',
-        userOuter: '#FFFFFF', userInner: '#1D4ED8', cardBg: '#FFFFFF', cardBorder: '#CBD5E1', arrowColor: '#2563EB', divider: '#CBD5E1'
-      },
-      bigArrow: {
-        topBg: '#000000', bg: '#0A101D', roadCasing: '#152033', roadFill: '#263650', traveledFill: '#475569',
-        routeGlow: '#1D4ED8', routeFill: '#3B82F6', turnRing: '#0A101D', turnDot: '#FACC15',
-        userOuter: '#FFFFFF', userInner: '#2563EB', arrowColor: '#22C55E', divider: '#1E293B'
-      },
-      gnavi: {
-        bg: '#ECEFF4', roadCasing: '#D1D8E3', roadFill: '#FFFFFF', traveledFill: '#94A3B8',
-        routeGlow: '#1E40AF', routeFill: '#2563EB', turnRing: '#FFFFFF', turnDot: '#FACC15',
-        userOuter: '#FFFFFF', userInner: '#1D4ED8', dockBg: '#11161F', dockBorder: '#273142', pillBg: '#181E29', arrowColor: '#FFFFFF'
-      }
+      dark: { bg:'#080D16', roadCasing:'#131D2E', roadFill:'#24344D', traveledFill:'#475569', routeGlow:'#1D4ED8', routeFill:'#3B82F6', turnRing:'#080D16', turnDot:'#FACC15', userOuter:'#FFFFFF', userInner:'#2563EB', cardBg:'#0D1422', cardBorder:'#1E293B', arrowColor:'#22C55E', divider:'#1E293B' },
+      light: { bg:'#E8EEF6', roadCasing:'#CBD5E1', roadFill:'#FFFFFF', traveledFill:'#94A3B8', routeGlow:'#93C5FD', routeFill:'#2563EB', turnRing:'#FFFFFF', turnDot:'#F59E0B', userOuter:'#FFFFFF', userInner:'#1D4ED8', cardBg:'#FFFFFF', cardBorder:'#CBD5E1', arrowColor:'#2563EB', divider:'#CBD5E1' },
+      bigArrow: { topBg:'#000000', bg:'#0A101D', roadCasing:'#152033', roadFill:'#263650', traveledFill:'#475569', routeGlow:'#1D4ED8', routeFill:'#3B82F6', turnRing:'#0A101D', turnDot:'#FACC15', userOuter:'#FFFFFF', userInner:'#2563EB', arrowColor:'#22C55E', divider:'#1E293B' },
+      gnaviDay: { bg:'#ECEFF4', roadCasing:'#D1D8E3', roadFill:'#FFFFFF', traveledFill:'#94A3B8', routeGlow:'#1E40AF', routeFill:'#2563EB', turnRing:'#FFFFFF', turnDot:'#FACC15', userOuter:'#FFFFFF', userInner:'#1D4ED8', dockBg:'#11161F', dockBorder:'#273142', pillBg:'#181E29', arrowColor:'#FFFFFF' },
+      gnaviNight: { bg:'#090E1A', roadCasing:'#141E30', roadFill:'#25354F', traveledFill:'#475569', routeGlow:'#1D4ED8', routeFill:'#3B82F6', turnRing:'#090E1A', turnDot:'#FACC15', userOuter:'#FFFFFF', userInner:'#2563EB', dockBg:'#0D131E', dockBorder:'#233046', pillBg:'#111827', arrowColor:'#FFFFFF' }
     };
 
-    function formatDistance(meters) {
-      if (typeof meters !== 'number' || meters < 0) return '--';
-      if (meters >= 1000) return (Math.round(meters / 100) / 10) + ' km';
-      return Math.round(meters) + ' m';
-    }
-    function formatSummary(remMeters, etaMin, arr) {
-      const distStr = formatDistance(remMeters);
-      const etaVal = Math.max(1, Math.round(etaMin || 1));
-      return arr ? `${etaVal} mnt · ${distStr} · ${arr}` : `${distStr} · ${etaVal} mnt`;
-    }
-    function maneuverLabel(code) {
-      const m = { S:'Lurus terus', L:'Belok kiri', R:'Belok kanan', SL:'Agak kiri', SR:'Agak kanan', HL:'Tajam kiri', HR:'Tajam kanan', U:'Putar balik', RB:'Masuk bundaran', ARR:'Sampai tujuan' };
-      return m[code] || 'Ikuti rute';
-    }
-    function shortSymbol(code) {
-      const s = { L:'↰', R:'↱', SL:'↖', SR:'↗', HL:'↰', HR:'↱', U:'↺', RB:'↻', S:'↑', ARR:'●' };
-      return s[code] || '→';
-    }
-    function computeArrivalClock(etaMin) {
-      const d = new Date(Date.now() + Math.max(1, etaMin) * 60000);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
-    }
+    const formatDistance = (m) => m >= 1000 ? (Math.round(m / 100) / 10) + ' km' : Math.round(m) + ' m';
+    const formatSummary = (rem, eta, arr) => `${Math.max(1, Math.round(eta || 1))} mnt · ${formatDistance(rem)} · ${arr}`;
+    const headingToCardinal = (deg) => ['U','TL','T','TG','S','BD','B','BL'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+    const maneuverLabel = (c) => ({S:'Lurus terus',L:'Belok kiri',R:'Belok kanan',SL:'Agak kiri',SR:'Agak kanan',HL:'Tajam kiri',HR:'Tajam kanan',U:'Putar balik',RB:'Masuk bundaran',ARR:'Sampai tujuan'}[c] || 'Ikuti rute');
+    const shortSymbol = (c) => ({L:'↰',R:'↱',SL:'↖',SR:'↗',HL:'↰',HR:'↱',U:'↺',RB:'↻',S:'↑',ARR:'●'}[c] || '→');
+    const computeClock = (eta) => { const d = new Date(Date.now() + Math.max(1, eta) * 60000); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 
     function drawRoundedRect(ctx, x, y, w, h, r) {
-      const radius = Math.min(r, w / 2, h / 2);
+      const rad = Math.min(r, w/2, h/2);
       ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + w - radius, y);
-      ctx.arc(x + w - radius, y + radius, radius, -Math.PI / 2, 0, false);
-      ctx.lineTo(x + w, y + h - radius);
-      ctx.arc(x + w - radius, y + h - radius, radius, 0, Math.PI / 2, false);
-      ctx.lineTo(x + radius, y + h);
-      ctx.arc(x + radius, y + h - radius, radius, Math.PI / 2, Math.PI, false);
-      ctx.lineTo(x, y + radius);
-      ctx.arc(x + radius, y + radius, radius, Math.PI, Math.PI * 1.5, false);
-      ctx.closePath();
+      ctx.moveTo(x+rad, y); ctx.lineTo(x+w-rad, y); ctx.arc(x+w-rad, y+rad, rad, -Math.PI/2, 0);
+      ctx.lineTo(x+w, y+h-rad); ctx.arc(x+w-rad, y+h-rad, rad, 0, Math.PI/2);
+      ctx.lineTo(x+rad, y+h); ctx.arc(x+rad, y+h-rad, rad, Math.PI/2, Math.PI);
+      ctx.lineTo(x, y+rad); ctx.arc(x+rad, y+rad, rad, Math.PI, Math.PI*1.5); ctx.closePath();
     }
-    function drawPolyline(ctx, pts, scaleY, offsetY) {
+    function drawPolyline(ctx, pts, sy, oy) {
       if (!pts || pts.length < 4) return;
-      ctx.beginPath();
-      ctx.moveTo(pts[0], pts[1] * scaleY + offsetY);
-      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1] * scaleY + offsetY);
+      ctx.beginPath(); ctx.moveTo(pts[0], pts[1]*sy+oy);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i+1]*sy+oy);
       ctx.stroke();
     }
-    function drawArrowHead(ctx, tipX, tipY, angle, headLen) {
-      const spread = 0.58;
-      ctx.beginPath();
-      ctx.moveTo(tipX, tipY);
-      ctx.lineTo(tipX - headLen * Math.cos(angle - spread), tipY - headLen * Math.sin(angle - spread));
-      ctx.lineTo(tipX - headLen * Math.cos(angle + spread), tipY - headLen * Math.sin(angle + spread));
-      ctx.closePath();
-      ctx.fill();
+    function drawArrowHead(ctx, tx, ty, ang, len) {
+      const sp = 0.58;
+      ctx.beginPath(); ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - len*Math.cos(ang-sp), ty - len*Math.sin(ang-sp));
+      ctx.lineTo(tx - len*Math.cos(ang+sp), ty - len*Math.sin(ang+sp));
+      ctx.closePath(); ctx.fill();
     }
     function drawManeuverIcon(ctx, code, cx, cy, size, color) {
-      const s = size / 2;
-      ctx.strokeStyle = color; ctx.fillStyle = color;
-      ctx.lineWidth = Math.max(4, Math.round(size * 0.16));
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const s = size/2; ctx.strokeStyle = color; ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(3, Math.round(size*0.16)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (code === 'ARR') {
-        ctx.beginPath(); ctx.arc(cx, cy - s * 0.25, s * 0.45, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(cx - s * 0.35, cy - s * 0.05); ctx.lineTo(cx, cy + s * 0.78); ctx.lineTo(cx + s * 0.35, cy - s * 0.05); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#080D16'; ctx.beginPath(); ctx.arc(cx, cy - s * 0.25, s * 0.18, 0, Math.PI * 2); ctx.fill();
-        return;
+        ctx.beginPath(); ctx.arc(cx, cy-s*0.25, s*0.45, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx-s*0.35, cy-s*0.05); ctx.lineTo(cx, cy+s*0.78); ctx.lineTo(cx+s*0.35, cy-s*0.05); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#080D16'; ctx.beginPath(); ctx.arc(cx, cy-s*0.25, s*0.18, 0, Math.PI*2); ctx.fill(); return;
       }
-      if (code === 'RB') {
-        ctx.beginPath(); ctx.arc(cx, cy - s * 0.05, s * 0.42, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.8); ctx.lineTo(cx, cy + s * 0.38); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx + s * 0.36, cy - s * 0.36); ctx.lineTo(cx + s * 0.72, cy - s * 0.72); ctx.stroke();
-        drawArrowHead(ctx, cx + s * 0.72, cy - s * 0.72, -Math.PI / 4, s * 0.38);
-        return;
-      }
-      if (code === 'U') {
-        ctx.beginPath(); ctx.moveTo(cx - s * 0.35, cy + s * 0.75); ctx.lineTo(cx - s * 0.35, cy - s * 0.2);
-        ctx.arc(cx + s * 0.05, cy - s * 0.2, s * 0.4, Math.PI, 0, false); ctx.lineTo(cx + s * 0.45, cy + s * 0.45); ctx.stroke();
-        drawArrowHead(ctx, cx + s * 0.45, cy + s * 0.55, Math.PI / 2, s * 0.42);
-        return;
-      }
-      if (code === 'S') {
-        ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.75); ctx.lineTo(cx, cy - s * 0.55); ctx.stroke();
-        drawArrowHead(ctx, cx, cy - s * 0.68, -Math.PI / 2, s * 0.46);
-        return;
-      }
-      const isLeft = (code === 'L' || code === 'SL' || code === 'HL');
-      const dir = isLeft ? -1 : 1;
-      if (code === 'SL' || code === 'SR') {
-        ctx.beginPath(); ctx.moveTo(cx - dir * s * 0.2, cy + s * 0.75); ctx.lineTo(cx - dir * s * 0.2, cy + s * 0.05); ctx.lineTo(cx + dir * s * 0.45, cy - s * 0.55); ctx.stroke();
-        drawArrowHead(ctx, cx + dir * s * 0.52, cy - s * 0.62, isLeft ? (-3 * Math.PI / 4) : (-Math.PI / 4), s * 0.44);
-        return;
-      }
-      ctx.beginPath();
-      ctx.moveTo(cx - dir * s * 0.32, cy + s * 0.75);
-      ctx.lineTo(cx - dir * s * 0.32, cy - s * 0.12);
-      ctx.arc(cx - dir * s * 0.06, cy - s * 0.12, s * 0.26, isLeft ? 0 : Math.PI, -Math.PI / 2, isLeft);
-      ctx.lineTo(cx + dir * s * 0.52, cy - s * 0.38);
-      ctx.stroke();
-      drawArrowHead(ctx, cx + dir * s * 0.62, cy - s * 0.38, isLeft ? Math.PI : 0, s * 0.46);
+      if (code === 'S') { ctx.beginPath(); ctx.moveTo(cx, cy+s*0.75); ctx.lineTo(cx, cy-s*0.55); ctx.stroke(); drawArrowHead(ctx, cx, cy-s*0.68, -Math.PI/2, s*0.46); return; }
+      const isLeft = (code==='L'||code==='SL'||code==='HL'), dir = isLeft ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(cx-dir*s*0.32, cy+s*0.75); ctx.lineTo(cx-dir*s*0.32, cy-s*0.12);
+      ctx.arc(cx-dir*s*0.06, cy-s*0.12, s*0.26, isLeft?0:Math.PI, -Math.PI/2, isLeft);
+      ctx.lineTo(cx+dir*s*0.52, cy-s*0.38); ctx.stroke();
+      drawArrowHead(ctx, cx+dir*s*0.62, cy-s*0.38, isLeft?Math.PI:0, s*0.46);
     }
-
-    function drawVehicleCursor(ctx, ux, uy, vehType, theme) {
-      if (vehType === 1) {
-        drawRoundedRect(ctx, ux - 13, uy - 24, 26, 48, 9);
-        ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
-        drawRoundedRect(ctx, ux - 9, uy - 12, 18, 9, 3);
-        ctx.fillStyle = '#1E293B'; ctx.fill();
-        drawRoundedRect(ctx, ux - 8, uy + 8, 16, 7, 3);
-        ctx.fillStyle = '#334155'; ctx.fill();
-        return;
-      }
-      if (vehType === 2) {
-        ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(ux - 14, uy - 8); ctx.lineTo(ux + 14, uy - 8); ctx.stroke();
-        drawRoundedRect(ctx, ux - 7, uy - 20, 14, 40, 6);
-        ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = '#2563EB';
-        ctx.beginPath(); ctx.arc(ux, uy - 2, 6, 0, Math.PI * 2); ctx.fill();
-        return;
-      }
-      ctx.fillStyle = theme.userOuter;
-      ctx.beginPath(); ctx.arc(ux, uy, 17, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = theme.userInner; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(ux, uy, 17, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = theme.userInner;
-      ctx.beginPath(); ctx.moveTo(ux, uy - 10); ctx.lineTo(ux + 8, uy + 8); ctx.lineTo(ux, uy + 4); ctx.lineTo(ux - 8, uy + 8); ctx.closePath(); ctx.fill();
+    function drawLaneGuidanceBar(ctx, laneStr, cx, topY) {
+      if (!laneStr) return;
+      const parts = laneStr.split('|').slice(0, 5);
+      if (parts.length < 2) return;
+      const cellW = 36, padX = 10, boxW = parts.length*cellW + padX*2, boxH = 38, sx = Math.round(cx - boxW/2);
+      drawRoundedRect(ctx, sx, topY, boxW, boxH, 12);
+      ctx.fillStyle='#111827'; ctx.fill(); ctx.strokeStyle='#334155'; ctx.lineWidth=1.5; ctx.stroke();
+      parts.forEach((tok, i) => {
+        const active = tok.includes('*'), code = tok.replace('*', '');
+        if (i > 0) { ctx.strokeStyle='#263248'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(sx+padX+i*cellW, topY+6); ctx.lineTo(sx+padX+i*cellW, topY+boxH-6); ctx.stroke(); }
+        drawManeuverIcon(ctx, code||'S', sx+padX+i*cellW+cellW/2, topY+boxH/2, 20, active ? '#22C55E' : '#475569');
+      });
     }
-
+    function drawCompassBadge(ctx, cx, cy, hdg) {
+      ctx.fillStyle='#181E29'; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#334155'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, Math.PI*2); ctx.stroke();
+      const rad = (-(hdg||0)-90)*Math.PI/180;
+      ctx.strokeStyle='#EF4444'; ctx.lineWidth=3; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+Math.cos(rad)*14, cy+Math.sin(rad)*14); ctx.stroke();
+      ctx.strokeStyle='#94A3B8'; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx-Math.cos(rad)*10, cy-Math.sin(rad)*10); ctx.stroke();
+    }
+    function drawVehicleCursor(ctx, ux, uy, veh, theme) {
+      if (veh === 1) {
+        drawRoundedRect(ctx, ux-13, uy-24, 26, 48, 9); ctx.fillStyle='#FFF'; ctx.fill(); ctx.strokeStyle='#334155'; ctx.lineWidth=2; ctx.stroke();
+        drawRoundedRect(ctx, ux-9, uy-12, 18, 9, 3); ctx.fillStyle='#1E293B'; ctx.fill();
+        drawRoundedRect(ctx, ux-8, uy+8, 16, 7, 3); ctx.fillStyle='#334155'; ctx.fill(); return;
+      }
+      if (veh === 2) {
+        ctx.strokeStyle='#1E293B'; ctx.lineWidth=4; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(ux-14, uy-8); ctx.lineTo(ux+14, uy-8); ctx.stroke();
+        drawRoundedRect(ctx, ux-7, uy-20, 14, 40, 6); ctx.fillStyle='#FFF'; ctx.fill(); ctx.strokeStyle='#2563EB'; ctx.lineWidth=2.5; ctx.stroke();
+        ctx.fillStyle='#2563EB'; ctx.beginPath(); ctx.arc(ux, uy-2, 6, 0, Math.PI*2); ctx.fill(); return;
+      }
+      ctx.fillStyle=theme.userOuter; ctx.beginPath(); ctx.arc(ux, uy, 17, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle=theme.userInner; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(ux, uy, 17, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle=theme.userInner; ctx.beginPath(); ctx.moveTo(ux, uy-10); ctx.lineTo(ux+8, uy+8); ctx.lineTo(ux, uy+4); ctx.lineTo(ux-8, uy+8); ctx.closePath(); ctx.fill();
+    }
     function drawSpeedLimitWidget(ctx, cx, topY, spd, lim) {
-      const isOver = lim > 0 && spd > lim;
-      drawRoundedRect(ctx, cx - 36, topY - 36, 72, 146, 36);
-      ctx.fillStyle = '#1E2530'; ctx.fill();
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.arc(cx, topY, 29, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 6.5;
-      ctx.beginPath(); ctx.arc(cx, topY, 26, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.fillStyle = isOver ? '#DC2626' : '#2563EB';
-      ctx.beginPath(); ctx.arc(cx, topY + 72, 30, 0, Math.PI * 2); ctx.fill();
+      drawRoundedRect(ctx, cx-36, topY-36, 72, 146, 36); ctx.fillStyle='#1E2530'; ctx.fill(); ctx.strokeStyle='#334155'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.arc(cx, topY, 29, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#DC2626'; ctx.lineWidth=6.5; ctx.beginPath(); ctx.arc(cx, topY, 26, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle=(lim>0 && spd>lim) ? '#DC2626' : '#2563EB'; ctx.beginPath(); ctx.arc(cx, topY+72, 30, 0, Math.PI*2); ctx.fill();
     }
-
     function drawRouteTurnChevron(ctx, tx, ty, code) {
-      if (!code || code === 'S' || code === 'ARR') return;
-      const isLeft = (code === 'L' || code === 'SL' || code === 'HL');
-      const dir = isLeft ? -1 : 1;
-      ctx.strokeStyle = '#FFFFFF'; ctx.fillStyle = '#FFFFFF';
-      ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(tx, ty + 14); ctx.lineTo(tx, ty); ctx.lineTo(tx + dir * 16, ty); ctx.stroke();
-      drawArrowHead(ctx, tx + dir * 20, ty, isLeft ? Math.PI : 0, 8);
+      if (!code || code==='S' || code==='ARR') return;
+      const isLeft=(code==='L'||code==='SL'||code==='HL'), dir=isLeft?-1:1;
+      ctx.strokeStyle='#FFF'; ctx.fillStyle='#FFF'; ctx.lineWidth=3.5; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath(); ctx.moveTo(tx, ty+14); ctx.lineTo(tx, ty); ctx.lineTo(tx+dir*16, ty); ctx.stroke();
+      drawArrowHead(ctx, tx+dir*20, ty, isLeft?Math.PI:0, 8);
     }
-
-    function drawMapLayer(ctx, navData, theme, mapTopY, mapBottomY, isGnaviStyle) {
-      const mapHeight = mapBottomY - mapTopY;
-      const scaleY = mapHeight / WATCH_H;
-      const offsetY = mapTopY;
-
-      ctx.save();
-      ctx.beginPath(); ctx.rect(0, mapTopY, WATCH_W, mapHeight); ctx.clip();
-      ctx.fillStyle = theme.bg; ctx.fillRect(0, mapTopY, WATCH_W, mapHeight);
-
-      const roads = navData.rd || [];
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = theme.roadCasing; ctx.lineWidth = mapHeight < 280 ? 11 : 18;
-      for (const r of roads) drawPolyline(ctx, r, scaleY, offsetY);
-      ctx.strokeStyle = theme.roadFill; ctx.lineWidth = mapHeight < 280 ? 7 : 13;
-      for (const r of roads) drawPolyline(ctx, r, scaleY, offsetY);
-
-      const u = navData.u || [USER_X, USER_Y];
-      const ux = u[0], uy = u[1] * scaleY + offsetY;
-      const route = navData.rt || [];
-      if (route.length >= 4) {
-        ctx.strokeStyle = theme.traveledFill; ctx.lineWidth = mapHeight < 280 ? 9 : 13;
-        ctx.beginPath(); ctx.moveTo(route[0], route[1] * scaleY + offsetY); ctx.lineTo(ux, uy); ctx.stroke();
-
-        const ahead = [ux, (uy - offsetY) / scaleY];
-        for (let i = 2; i < route.length; i += 2) {
-          if (route[i + 1] <= u[1] + 8) ahead.push(route[i], route[i + 1]);
-        }
-        const activePts = ahead.length >= 4 ? ahead : route;
-        ctx.strokeStyle = theme.routeGlow; ctx.lineWidth = mapHeight < 280 ? 13 : 19;
-        drawPolyline(ctx, activePts, scaleY, offsetY);
-        ctx.strokeStyle = theme.routeFill; ctx.lineWidth = mapHeight < 280 ? 8 : 13;
-        drawPolyline(ctx, activePts, scaleY, offsetY);
+    function drawMapLayer(ctx, nav, theme, topY, botY, isGnavi) {
+      const h = botY-topY, sy = h/WATCH_H, oy = topY;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, topY, WATCH_W, h); ctx.clip();
+      ctx.fillStyle=theme.bg; ctx.fillRect(0, topY, WATCH_W, h);
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.strokeStyle=theme.roadCasing; ctx.lineWidth=h<280?11:18; (nav.rd||[]).forEach(r=>drawPolyline(ctx,r,sy,oy));
+      ctx.strokeStyle=theme.roadFill; ctx.lineWidth=h<280?7:13; (nav.rd||[]).forEach(r=>drawPolyline(ctx,r,sy,oy));
+      const u = nav.u||[USER_X,USER_Y], ux=u[0], uy=u[1]*sy+oy, rt=nav.rt||[];
+      if (rt.length >= 4) {
+        ctx.strokeStyle=theme.traveledFill; ctx.lineWidth=h<280?9:13;
+        ctx.beginPath(); ctx.moveTo(rt[0], rt[1]*sy+oy); ctx.lineTo(ux, uy); ctx.stroke();
+        const ahead=[ux,(uy-oy)/sy];
+        for (let i=2;i<rt.length;i+=2) if (rt[i+1]<=u[1]+8) ahead.push(rt[i],rt[i+1]);
+        const pts = ahead.length>=4 ? ahead : rt;
+        ctx.strokeStyle=theme.routeGlow; ctx.lineWidth=h<280?13:19; drawPolyline(ctx,pts,sy,oy);
+        ctx.strokeStyle=theme.routeFill; ctx.lineWidth=h<280?8:13; drawPolyline(ctx,pts,sy,oy);
       }
-
-      if (navData.tp && navData.tp.length >= 2) {
-        const tx = navData.tp[0], ty = navData.tp[1] * scaleY + offsetY;
-        if (isGnaviStyle) {
-          drawRouteTurnChevron(ctx, tx, ty, navData.m);
-        } else {
-          ctx.fillStyle = theme.turnRing; ctx.beginPath(); ctx.arc(tx, ty, 11, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = theme.turnDot; ctx.beginPath(); ctx.arc(tx, ty, 7.5, 0, Math.PI * 2); ctx.fill();
-        }
+      if (nav.tp) {
+        const tx=nav.tp[0], ty=nav.tp[1]*sy+oy;
+        if (isGnavi) drawRouteTurnChevron(ctx,tx,ty,nav.m);
+        else { ctx.fillStyle=theme.turnRing; ctx.beginPath(); ctx.arc(tx,ty,11,0,Math.PI*2); ctx.fill(); ctx.fillStyle=theme.turnDot; ctx.beginPath(); ctx.arc(tx,ty,7.5,0,Math.PI*2); ctx.fill(); }
       }
-
-      drawVehicleCursor(ctx, ux, uy, typeof navData.veh === 'number' ? navData.veh : 1, theme);
+      drawVehicleCursor(ctx, ux, uy, nav.veh, theme);
       ctx.restore();
     }
-
-    function renderWatchFrame(ctx, navData, mode) {
+    function renderWatchFrame(ctx, nav, mode) {
       ctx.clearRect(0, 0, WATCH_W, WATCH_H);
-      const spd = navData.spd || 0;
-      const lim = navData.lim || 50;
-
-      if (mode === 3) {
-        const gt = THEMES.gnavi;
-        drawMapLayer(ctx, navData, gt, 0, 380, true);
-        drawRoundedRect(ctx, 52, 16, 304, 42, 21);
-        ctx.fillStyle = gt.pillBg; ctx.fill();
-        drawSpeedLimitWidget(ctx, 54, 152, spd, lim);
-        drawRoundedRect(ctx, 0, 354, WATCH_W, 136, 26);
-        ctx.fillStyle = gt.dockBg; ctx.fill();
-        ctx.strokeStyle = gt.dockBorder; ctx.lineWidth = 2; ctx.stroke();
-        drawManeuverIcon(ctx, navData.m || 'R', 114, 396, 46, gt.arrowColor);
-        ctx.fillStyle = '#252E3D';
-        ctx.beginPath(); ctx.arc(358, 404, 24, 0, Math.PI * 2); ctx.fill();
-        return;
+      if (mode === 4) {
+        ctx.fillStyle='#000000'; ctx.fillRect(0,0,WATCH_W,WATCH_H);
+        drawRoundedRect(ctx,48,16,312,40,20); ctx.fillStyle='#0D131E'; ctx.fill(); ctx.strokeStyle='#1E293B'; ctx.lineWidth=1.5; ctx.stroke();
+        drawManeuverIcon(ctx, nav.m||'R', WATCH_W/2, 134, 108, '#22C55E');
+        drawSpeedLimitWidget(ctx, 52, 148, nav.spd, nav.lim);
+        drawCompassBadge(ctx, 356, 118, nav.hdg);
+        if (nav.ln) drawLaneGuidanceBar(ctx, nav.ln, WATCH_W/2, 344);
+        ctx.fillStyle='#181E29'; ctx.beginPath(); ctx.arc(62,434,24,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(346,434,24,0,Math.PI*2); ctx.fill(); return;
       }
-
+      if (mode === 3) {
+        const gt = nav.nt===1 ? THEMES.gnaviNight : THEMES.gnaviDay;
+        drawMapLayer(ctx, nav, gt, 0, 380, true);
+        drawRoundedRect(ctx,46,16,316,42,21); ctx.fillStyle=gt.pillBg; ctx.fill();
+        drawCompassBadge(ctx, 366, 94, nav.hdg);
+        drawSpeedLimitWidget(ctx, 54, 152, nav.spd, nav.lim);
+        if (nav.ln) drawLaneGuidanceBar(ctx, nav.ln, WATCH_W/2+24, 308);
+        drawRoundedRect(ctx,0,354,WATCH_W,136,26); ctx.fillStyle=gt.dockBg; ctx.fill(); ctx.strokeStyle=gt.dockBorder; ctx.lineWidth=2; ctx.stroke();
+        drawManeuverIcon(ctx, nav.m||'R', 112, 396, 46, gt.arrowColor);
+        ctx.fillStyle='#252E3D'; ctx.beginPath(); ctx.arc(44,404,22,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(362,404,24,0,Math.PI*2); ctx.fill(); return;
+      }
       if (mode === 2) {
         const bt = THEMES.bigArrow;
-        ctx.fillStyle = bt.topBg; ctx.fillRect(0, 0, WATCH_W, 252);
-        drawMapLayer(ctx, navData, bt, 252, WATCH_H, false);
-        ctx.fillStyle = bt.divider; ctx.fillRect(0, 250, WATCH_W, 2);
-        drawManeuverIcon(ctx, navData.m || 'R', WATCH_W / 2, 74, 88, bt.arrowColor);
-        drawRoundedRect(ctx, 84, 430, 240, 38, 19);
-        ctx.fillStyle = '#0B111E'; ctx.fill();
-        ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1.5; ctx.stroke();
-        return;
+        ctx.fillStyle=bt.topBg; ctx.fillRect(0,0,WATCH_W,252);
+        drawMapLayer(ctx, nav, bt, 252, WATCH_H, false);
+        ctx.fillStyle=bt.divider; ctx.fillRect(0,250,WATCH_W,2);
+        drawManeuverIcon(ctx, nav.m||'R', WATCH_W/2, 74, 88, bt.arrowColor);
+        if (nav.ln) drawLaneGuidanceBar(ctx, nav.ln, WATCH_W/2, 262);
+        drawRoundedRect(ctx,64,430,280,38,19); ctx.fillStyle='#0B111E'; ctx.fill(); ctx.strokeStyle='#1E293B'; ctx.lineWidth=1.5; ctx.stroke(); return;
       }
-
-      const theme = mode === 1 ? THEMES.light : THEMES.dark;
-      drawMapLayer(ctx, navData, theme, 0, WATCH_H, false);
-      drawRoundedRect(ctx, 18, 16, 372, 114, 24);
-      ctx.fillStyle = theme.cardBg; ctx.fill();
-      ctx.strokeStyle = theme.cardBorder; ctx.lineWidth = 2; ctx.stroke();
-      drawManeuverIcon(ctx, navData.m || 'R', 72, 66, 52, theme.arrowColor);
-      drawSpeedLimitWidget(ctx, 54, 204, spd, lim);
-      drawRoundedRect(ctx, 48, 424, 312, 40, 20);
-      ctx.fillStyle = theme.cardBg; ctx.fill();
-      ctx.strokeStyle = theme.cardBorder; ctx.lineWidth = 2; ctx.stroke();
+      const t = mode===1 ? THEMES.light : THEMES.dark;
+      drawMapLayer(ctx, nav, t, 0, WATCH_H, false);
+      drawRoundedRect(ctx,18,16,372,114,24); ctx.fillStyle=t.cardBg; ctx.fill(); ctx.strokeStyle=t.cardBorder; ctx.lineWidth=2; ctx.stroke();
+      drawManeuverIcon(ctx, nav.m||'R', 72, 66, 52, t.arrowColor);
+      drawSpeedLimitWidget(ctx, 54, 204, nav.spd, nav.lim);
+      drawCompassBadge(ctx, 366, 164, nav.hdg);
+      if (nav.ln) drawLaneGuidanceBar(ctx, nav.ln, WATCH_W/2+24, 376);
+      drawRoundedRect(ctx,48,424,312,40,20); ctx.fillStyle=t.cardBg; ctx.fill(); ctx.strokeStyle=t.cardBorder; ctx.lineWidth=2; ctx.stroke();
     }
 
-    // === SIMULATED OSM WORLD ===
-    const OSM_ROUTE_M = [
-      { x: 0, y: 0, m: 'R', st: 'Jalan Malioboro' },
-      { x: 0, y: 210, m: 'L', st: 'Jl. K.H. Ahmad Dahlan' },
-      { x: 240, y: 210, m: 'R', st: 'Jl. Jend. Sudirman' },
-      { x: 240, y: 450, m: 'ARR', st: 'Tugu Yogyakarta' },
-      { x: 420, y: 450, m: 'ARR', st: 'Tugu Yogyakarta' }
+    // World
+    const ROUTE = [
+      {x:0,y:0,m:'R',st:'Jalan Malioboro',ln:'L|S|R*'},
+      {x:0,y:210,m:'L',st:'Jl. K.H. Ahmad Dahlan',ln:'L*|S|R'},
+      {x:240,y:210,m:'R',st:'Jl. Jend. Sudirman',ln:'S|R*|R*'},
+      {x:240,y:450,m:'ARR',st:'Tugu Yogyakarta',ln:'S*|R'},
+      {x:420,y:450,m:'ARR',st:'Tugu Yogyakarta',ln:null}
     ];
-    const OSM_ROADS_M = [
-      [{ x: 0, y: -120 }, { x: 0, y: 520 }],
-      [{ x: -160, y: 210 }, { x: 460, y: 210 }],
-      [{ x: -160, y: 100 }, { x: 400, y: 100 }],
-      [{ x: 240, y: -60 }, { x: 240, y: 580 }],
-      [{ x: 110, y: -40 }, { x: 110, y: 480 }],
-      [{ x: -120, y: 450 }, { x: 520, y: 450 }],
-      [{ x: 350, y: 160 }, { x: 350, y: 540 }]
+    const ROADS = [
+      [{x:0,y:-120},{x:0,y:520}], [{x:-160,y:210},{x:460,y:210}], [{x:-160,y:100},{x:400,y:100}],
+      [{x:240,y:-60},{x:240,y:580}], [{x:110,y:-40},{x:110,y:480}], [{x:-120,y:450},{x:520,y:450}]
     ];
-    const segLengths = [];
-    let totalRouteLen = 0;
-    for (let i = 0; i < OSM_ROUTE_M.length - 1; i++) {
-      const len = Math.hypot(OSM_ROUTE_M[i + 1].x - OSM_ROUTE_M[i].x, OSM_ROUTE_M[i + 1].y - OSM_ROUTE_M[i].y);
-      segLengths.push(len); totalRouteLen += len;
+    const segLens = []; let totalLen = 0;
+    for (let i=0;i<ROUTE.length-1;i++){ const l=Math.hypot(ROUTE[i+1].x-ROUTE[i].x, ROUTE[i+1].y-ROUTE[i].y); segLens.push(l); totalLen+=l; }
+
+    function projectWorld(ux, uy, hdgRad, mpp) {
+      const c=Math.cos(hdgRad), s=Math.sin(hdgRad);
+      const toS = (p) => { const e=p.x-ux, n=p.y-uy; return [Math.round(USER_X+(e*c-n*s)/mpp), Math.round(USER_Y-(e*s+n*c)/mpp)]; };
+      const rt=[]; ROUTE.forEach(p=>rt.push(...toS(p)));
+      const rd=ROADS.map(r=>{const f=[]; r.forEach(p=>f.push(...toS(p))); return f;});
+      return {rt, rd, toS};
     }
 
-    function projectWorldToWatch(userX, userY, headingRad, metersPerPx) {
-      const cosH = Math.cos(headingRad), sinH = Math.sin(headingRad);
-      const toScreen = (pt) => {
-        const east = pt.x - userX, north = pt.y - userY;
-        const right = east * cosH - north * sinH;
-        const fwd = east * sinH + north * cosH;
-        return [Math.round(USER_X + right / metersPerPx), Math.round(USER_Y - fwd / metersPerPx)];
-      };
-      const rt = [];
-      for (const p of OSM_ROUTE_M) { const [sx, sy] = toScreen(p); rt.push(sx, sy); }
-      const rd = [];
-      for (const road of OSM_ROADS_M) {
-        const flat = [];
-        for (const p of road) { const [sx, sy] = toScreen(p); flat.push(sx, sy); }
-        rd.push(flat);
-      }
-      return { rt, rd, toScreen };
-    }
+    // State
+    let mode=3, src='osm', veh=2, spd=37, lim=50, isNight=false, isMuted=false, isPlaying=true, showSummary=false;
+    let isEtleSim=true, isRerouteSim=false, progress=0.14, stopsCount=1, maxSpdSeen=37, lastHapStage=0, toastTimer=null;
 
-    // === STATE ===
-    let currentMode = 3; // Default: 4. GNavi Pro!
-    let currentSource = 'osm';
-    let vehicleType = 1; // 1 = Mobil (GNavi)
-    let speedKmh = 37;
-    let speedLimitKmh = 50;
-    let isPlaying = true;
-    let isStoppedFromWatch = false;
-    let isReroutingSim = false;
-    let progress = 0.14;
-    let lastVibStage = 0;
-    let lastSpokenKey = '';
-    let toastTimer = null;
+    const canvas=document.getElementById('watchCanvas'), ctx=canvas.getContext('2d');
+    const watchFrame=document.getElementById('watchFrame'), vibInd=document.getElementById('vibIndicator');
 
-    function speakId(text) {
-      if (!document.getElementById('ttsToggle').checked) return;
-      if (!('speechSynthesis' in window)) return;
+    function speakId(txt) {
+      if (!document.getElementById('ttsToggle').checked || isMuted || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'id-ID';
-      u.rate = 1.05;
-      window.speechSynthesis.speak(u);
+      const u = new SpeechSynthesisUtterance(txt); u.lang='id-ID'; u.rate=1.05; window.speechSynthesis.speak(u);
     }
 
-    function parseGmapsPacket(title, text, subText) {
-      const combined = `${title} ${text} ${subText}`;
-      const distMatches = [...combined.matchAll(/(\d+(?:[.,]\d+)?)\s*(km|m)\b/gi)];
-      const toM = (m) => m[2].toLowerCase() === 'km' ? Math.round(parseFloat(m[1].replace(',', '.')) * 1000) : Math.round(parseFloat(m[1]));
-      const d = distMatches[0] ? toM(distMatches[0]) : 70;
-      const rem = distMatches.length > 1 ? toM(distMatches[distMatches.length - 1]) : 1600;
-      const etaM = `${subText} ${text}`.match(/(\d+)\s*(mnt|menit|min)/i);
-      const eta = etaM ? parseInt(etaM[1], 10) : 6;
-      const s = `${title} ${text}`.toLowerCase();
-      let m = 'S';
-      if (s.includes('sampai')) m = 'ARR';
-      else if (s.includes('bundaran')) m = 'RB';
-      else if (s.includes('putar balik')) m = 'U';
-      else if (s.includes('kiri') || s.includes('left')) m = 'L';
-      else if (s.includes('kanan') || s.includes('right')) m = 'R';
-      const turnY = Math.max(205, Math.min(325, Math.round(370 - Math.min(220, Math.max(20, d)) * 0.7)));
-      let rt = [204, 460, 204, 140];
-      if (m === 'L') rt = [204, 460, 204, turnY, 32, turnY];
-      else if (m === 'R') rt = [204, 460, 204, turnY, 376, turnY];
+    function buildPacket() {
+      const distTr = progress * totalLen;
+      let acc=0, idx=0;
+      for (let i=0;i<segLens.length;i++){ if (distTr<=acc+segLens[i]||i===segLens.length-1){ idx=i; break; } acc+=segLens[i]; }
+      const frac = Math.max(0, Math.min(1, (distTr-acc)/segLens[idx]));
+      const a=ROUTE[idx], b=ROUTE[idx+1], nextSt=ROUTE[idx+1], nextLen=segLens[idx+1]?Math.round(segLens[idx+1]):0;
+      const ux=a.x+(b.x-a.x)*frac, uy=a.y+(b.y-a.y)*frac;
+      const hdgRad=Math.atan2(b.x-a.x, b.y-a.y), hdgDeg=Math.round(((hdgRad*180/Math.PI)+360)%360);
+      const dTurn=Math.max(0, Math.round(segLens[idx]*(1-frac))), rem=Math.max(0, Math.round(totalLen-distTr));
+      const eta=Math.max(1, Math.ceil((rem/1000)/(Math.max(6,spd)/60)));
+      const proj=projectWorld(ux, uy, hdgRad, spd>45?1.05:0.78), tp=proj.toS(b);
 
-      return {
-        t: 'nav', src: 'gmaps', m, d, st: (text || 'Google Maps').slice(0, 28),
-        rem, eta, arr: computeArrivalClock(eta),
-        spd: speedKmh, lim: speedLimitKmh, veh: vehicleType, rr: isReroutingSim ? 1 : 0,
-        vib: (speedKmh > speedLimitKmh || d <= 35) ? 2 : (d <= 110 ? 1 : 0),
-        rt,
-        rd: [[204, 480, 204, 70], [16, turnY, 396, turnY], [16, 345, 396, 345], [94, 110, 94, 460], [314, 110, 314, 460]],
-        tp: m === 'S' ? null : [204, turnY],
-        u: [204, 370]
-      };
-    }
-
-    let gmapsPkt = parseGmapsPacket('70 m · Belok kanan', 'Jalan Malioboro', '6 mnt (1.6 km)');
-
-    function buildOsmPacketAt(t) {
-      const distTraveled = t * totalRouteLen;
-      let acc = 0, segIdx = 0;
-      for (let i = 0; i < segLengths.length; i++) {
-        if (distTraveled <= acc + segLengths[i] || i === segLengths.length - 1) { segIdx = i; break; }
-        acc += segLengths[i];
-      }
-      const localFrac = Math.max(0, Math.min(1, (distTraveled - acc) / segLengths[segIdx]));
-      const a = OSM_ROUTE_M[segIdx], b = OSM_ROUTE_M[segIdx + 1];
-      const nextStep = OSM_ROUTE_M[segIdx + 1];
-      const nextSegLen = segLengths[segIdx + 1] ? Math.round(segLengths[segIdx + 1]) : 0;
-
-      const ux = a.x + (b.x - a.x) * localFrac;
-      const uy = a.y + (b.y - a.y) * localFrac;
-      const headingRad = Math.atan2(b.x - a.x, b.y - a.y);
-      const distToTurn = Math.max(0, Math.round(segLengths[segIdx] * (1 - localFrac)));
-      const remaining = Math.max(0, Math.round(totalRouteLen - distTraveled));
-      const effSpeed = Math.max(6, speedKmh);
-      const eta = Math.max(1, Math.ceil((remaining / 1000) / (effSpeed / 60)));
-
-      const metersPerPx = speedKmh > 45 ? 1.05 : 0.78;
-      const proj = projectWorldToWatch(ux, uy, headingRad, metersPerPx);
-      const tp = proj.toScreen(b);
-
-      const isOver = speedKmh > speedLimitKmh;
-      let vib = 0;
-      if (isReroutingSim || isOver) { vib = 2; }
-      else if (distToTurn <= 30 && lastVibStage < 2) {
-        vib = 2; lastVibStage = 2;
-        const key = `${segIdx}:now`;
-        if (key !== lastSpokenKey) { lastSpokenKey = key; speakId(`Sekarang, ${maneuverLabel(a.m)} ke ${a.st}`); }
-      } else if (distToTurn > 30 && distToTurn <= 110 && lastVibStage < 1) {
-        vib = 1; lastVibStage = 1;
-        const key = `${segIdx}:100`;
-        if (key !== lastSpokenKey) { lastSpokenKey = key; speakId(`Dalam seratus meter, ${maneuverLabel(a.m)} ke ${a.st}`); }
-      } else if (distToTurn > 130) {
-        lastVibStage = 0;
-      }
+      const isOver = spd > lim;
+      const dirHap = (a.m==='L'||a.m==='SL') ? 1 : ((a.m==='R'||a.m==='SR') ? 2 : 0);
+      let hap = 0;
+      if (isRerouteSim) hap = 5;
+      else if (isOver || isEtleSim && dTurn < 120) hap = 3;
+      else if (dTurn <= 30 && lastHapStage < 2) { hap = dirHap; lastHapStage = 2; }
+      else if (dTurn > 30 && dTurn <= 110 && lastHapStage < 1) { hap = dirHap; lastHapStage = 1; }
+      else if (dTurn > 130) lastHapStage = 0;
 
       const pkt = {
-        t: 'nav', src: 'osm', m: a.m, d: distToTurn, st: a.st,
-        rem: remaining, eta, arr: computeArrivalClock(eta),
-        spd: speedKmh, lim: speedLimitKmh,
-        veh: vehicleType, rr: isReroutingSim ? 1 : 0, vib,
-        rt: proj.rt, rd: proj.rd,
-        tp: [Math.max(0, Math.min(WATCH_W, tp[0])), Math.max(0, Math.min(WATCH_H, tp[1]))],
-        u: [USER_X, USER_Y]
+        t:'nav', src, m:a.m, d:dTurn, st:a.st, rem, eta, arr:computeClock(eta),
+        spd, lim, hdg:hdgDeg, nt:isNight?1:0, veh, rr:isRerouteSim?1:0, hap,
+        rt:proj.rt, rd:proj.rd, tp:[Math.max(0,Math.min(WATCH_W,tp[0])), Math.max(0,Math.min(WATCH_H,tp[1]))], u:[USER_X,USER_Y]
       };
-      if (nextStep && nextSegLen > 0 && nextStep.m !== 'ARR') {
-        pkt.nm = nextStep.m;
-        pkt.nd = nextSegLen;
-        pkt._nextStreet = nextStep.st;
-      }
+      if (a.ln) pkt.ln = a.ln;
+      if (isEtleSim) pkt.cam = [Math.max(40, Math.min(280, dTurn + 95)), lim];
+      if (nextSt && nextLen>0 && nextSt.m!=='ARR') { pkt.nm=nextSt.m; pkt.nd=nextLen; }
+      if (stopsCount > 1) pkt.stp = stopsCount;
       return pkt;
     }
 
-    const canvas = document.getElementById('watchCanvas');
-    const ctx = canvas.getContext('2d');
-    const watchFrame = document.getElementById('watchFrame');
-    const vibIndicator = document.getElementById('vibIndicator');
-
-    function triggerHapticVisual(level, reason) {
-      if (!level) return;
-      watchFrame.classList.remove('haptic-pulse');
-      void watchFrame.offsetWidth;
-      watchFrame.classList.add('haptic-pulse');
-      vibIndicator.textContent = reason || (level >= 2 ? 'Getar: Kuat (≤30m!)' : 'Getar: Pendek (100m)');
-      vibIndicator.style.background = level >= 2 ? 'var(--error)' : 'var(--warning)';
-      vibIndicator.style.color = '#ffffff';
-      setTimeout(() => {
-        vibIndicator.textContent = 'Getar: Siaga';
-        vibIndicator.style.background = 'var(--secondary)';
-        vibIndicator.style.color = 'var(--muted-foreground)';
-      }, 1300);
+    const HAP_LABELS = { 1:'Kiri (2× tik-tik)', 2:'Kanan (3× tik-tik-tik)', 3:'ETLE/Overspeed (1× long)', 4:'Sampai', 5:'Re-route (2× long)' };
+    function flashHaptic(code) {
+      if (!code) return;
+      watchFrame.classList.remove('haptic-pulse'); void watchFrame.offsetWidth; watchFrame.classList.add('haptic-pulse');
+      vibInd.textContent = HAP_LABELS[code] || 'Getar';
+      vibInd.style.background = code>=3 ? 'var(--error)' : 'var(--warning)';
+      vibInd.style.color = '#ffffff';
+      setTimeout(() => { vibInd.textContent='Haptic: Siaga'; vibInd.style.background='var(--secondary)'; vibInd.style.color='var(--muted-foreground)'; }, 1400);
     }
 
-    function updateUi(pkt) {
-      if (isStoppedFromWatch) return;
+    function showInspector(obj) {
+      const s = JSON.stringify(obj), bytes = new TextEncoder().encode(s).length;
+      document.getElementById('byteBadge').textContent = `${bytes} / 1024 B`;
+      const bar = document.getElementById('byteBar');
+      bar.style.width = Math.min(100, Math.round(bytes/1024*100)) + '%';
+      bar.style.background = bytes>960 ? 'var(--error)' : (bytes>800 ? 'var(--warning)' : 'var(--success)');
+      document.getElementById('packetPre').textContent = s;
+    }
 
-      renderWatchFrame(ctx, pkt, currentMode);
+    function renderAll() {
+      if (showSummary) return;
+      const pkt = buildPacket();
+      renderWatchFrame(ctx, pkt, mode);
 
-      const distStr = formatDistance(pkt.d);
-      const sumStr = formatSummary(pkt.rem, pkt.eta, pkt.arr);
-      const srcStr = pkt.src === 'gmaps' ? 'GMAPS' : 'OSM';
-      const isOver = pkt.spd > pkt.lim;
-
-      document.getElementById('overlayFull').classList.toggle('hidden', currentMode !== 0 && currentMode !== 1);
-      document.getElementById('overlayBig').classList.toggle('hidden', currentMode !== 2);
-      document.getElementById('overlayGnavi').classList.toggle('hidden', currentMode !== 3);
+      const dStr = formatDistance(pkt.d), sumStr = formatSummary(pkt.rem, pkt.eta, pkt.arr);
+      document.getElementById('overlayFull').classList.toggle('hidden', mode!==0 && mode!==1);
+      document.getElementById('overlayBig').classList.toggle('hidden', mode!==2);
+      document.getElementById('overlayGnavi').classList.toggle('hidden', mode!==3);
+      document.getElementById('overlayHud').classList.toggle('hidden', mode!==4);
       document.getElementById('rerouteBanner').classList.toggle('hidden', !pkt.rr);
-      document.getElementById('overspeedPill').classList.toggle('hidden', !isOver);
+      document.getElementById('overspeedPill').classList.toggle('hidden', pkt.spd <= pkt.lim);
 
-      if (currentMode === 3) {
+      const etleEl = document.getElementById('etleBanner');
+      if (pkt.cam && !pkt.rr) {
+        document.getElementById('etleText').textContent = `📷 ETLE ${formatDistance(pkt.cam[0])} · ${pkt.cam[1]}`;
+        etleEl.classList.remove('hidden');
+      } else etleEl.classList.add('hidden');
+
+      const muteIcon = isMuted ? '🔇' : '🔊';
+      document.getElementById('watchMuteBtn1').textContent = muteIcon;
+      document.getElementById('watchMuteBtn2').textContent = muteIcon;
+
+      if (mode === 3) {
         document.getElementById('gnaviTopText').textContent = sumStr;
-        document.getElementById('gnaviDist').textContent = distStr;
+        document.getElementById('gnaviDist').textContent = dStr;
         document.getElementById('gnaviStreet').textContent = pkt.st;
-        document.getElementById('gnLimitNum').textContent = String(pkt.lim);
-        document.getElementById('gnSpdNum').textContent = String(pkt.spd);
-        const nextChip = document.getElementById('gnaviNextChip');
-        if (pkt.nm && pkt.nd && !pkt.rr) {
-          nextChip.textContent = `Lalu ${shortSymbol(pkt.nm)} ${formatDistance(pkt.nd)}`;
-          nextChip.classList.remove('hidden');
-        } else {
-          nextChip.classList.add('hidden');
-        }
-      } else if (currentMode === 2) {
-        document.getElementById('bigDist').textContent = distStr;
+        document.getElementById('gnLimitNum').textContent = pkt.lim;
+        document.getElementById('gnSpdNum').textContent = pkt.spd;
+        const nc = document.getElementById('gnaviNextChip');
+        if (pkt.nm && !pkt.cam && !pkt.rr) { nc.textContent=`Lalu ${shortSymbol(pkt.nm)} ${formatDistance(pkt.nd)}`; nc.classList.remove('hidden'); }
+        else nc.classList.add('hidden');
+      } else if (mode === 4) {
+        document.getElementById('hudTopText').textContent = sumStr;
+        document.getElementById('hudDist').textContent = dStr;
+        document.getElementById('hudStreet').textContent = pkt.st;
+        document.getElementById('hudNext').textContent = pkt.nm ? `Lalu ${shortSymbol(pkt.nm)} ${formatDistance(pkt.nd)}` : '';
+        document.getElementById('hudLimitNum').textContent = pkt.lim;
+        document.getElementById('hudSpdNum').textContent = pkt.spd;
+        document.getElementById('hudCompass').textContent = `${headingToCardinal(pkt.hdg)} · ${pkt.hdg}°`;
+      } else if (mode === 2) {
+        document.getElementById('bigDist').textContent = dStr;
         document.getElementById('bigStreet').textContent = pkt.st;
         document.getElementById('bigSub').textContent = maneuverLabel(pkt.m);
         document.getElementById('bigSummary').textContent = sumStr;
       } else {
-        const isLight = currentMode === 1;
-        const fd = document.getElementById('fullDist');
-        const fs = document.getElementById('fullSrc');
-        const fst = document.getElementById('fullStreet');
-        const fsum = document.getElementById('fullSummary');
-        fd.textContent = distStr; fd.style.color = isLight ? '#0F172A' : '#FFFFFF';
-        fs.textContent = srcStr; fs.style.color = isLight ? '#2563EB' : '#60A5FA';
-        fst.textContent = pkt.st; fst.style.color = isLight ? '#334155' : '#CBD5E1';
-        fsum.textContent = sumStr; fsum.style.color = isLight ? '#0F172A' : '#E2E8F0';
-        document.getElementById('ezLimitNum').textContent = String(pkt.lim);
-        document.getElementById('ezSpdNum').textContent = String(pkt.spd);
+        const l = mode===1;
+        document.getElementById('fullDist').textContent=dStr; document.getElementById('fullDist').style.color=l?'#0F172A':'#FFF';
+        document.getElementById('fullSrc').textContent=src==='gmaps'?'GMAPS':'OSM'; document.getElementById('fullSrc').style.color=l?'#2563EB':'#60A5FA';
+        document.getElementById('fullStreet').textContent=pkt.st; document.getElementById('fullStreet').style.color=l?'#334155':'#CBD5E1';
+        document.getElementById('fullSummary').textContent=sumStr; document.getElementById('fullSummary').style.color=l?'#0F172A':'#E2E8F0';
+        document.getElementById('ezLimitNum').textContent=pkt.lim; document.getElementById('ezSpdNum').textContent=pkt.spd;
       }
 
-      // Update Phone HUD (GNavi Style)
-      document.getElementById('phoneMainTurn').textContent = `${distStr} · ${maneuverLabel(pkt.m)} ke ${pkt.st}`;
-      document.getElementById('phoneNextTurn').textContent = pkt.nm
-        ? `Berikutnya: ${shortSymbol(pkt.nm)} ${formatDistance(pkt.nd)} · ${maneuverLabel(pkt.nm)} ke ${pkt._nextStreet || 'jalan berikutnya'}`
-        : 'Tidak ada belokan ganda berikutnya';
+      document.getElementById('phoneMainTurn').textContent = `${dStr} · ${maneuverLabel(pkt.m)} ke ${pkt.st}`;
+      document.getElementById('phoneNextTurn').textContent = `${pkt.nm ? `Berikutnya: ${shortSymbol(pkt.nm)} ${formatDistance(pkt.nd)} · ` : ''}${pkt.ln ? `Lajur: ${pkt.ln}` : 'Ikuti jalur'}`;
       document.getElementById('phoneClock').textContent = `Tiba ${pkt.arr}`;
       document.getElementById('phoneRem').textContent = `${pkt.eta} mnt · ${formatDistance(pkt.rem)}`;
 
-      if (pkt.vib > 0) {
-        triggerHapticVisual(pkt.vib, isOver ? `Overspeed (> ${pkt.lim})` : (pkt.rr ? 'Auto Re-route!' : null));
+      if (pkt.hap > 0) flashHaptic(pkt.hap);
+      showInspector(pkt);
+    }
+
+    function setMode(m, toast=false) {
+      mode = m;
+      document.getElementById('modeDesc').textContent = MODE_DESCS[m];
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        const a = parseInt(b.dataset.mode,10) === m;
+        b.style.background = a ? 'var(--primary)' : 'var(--background)';
+        b.style.color = a ? 'var(--primary-foreground)' : 'var(--foreground)';
+        b.style.borderColor = a ? 'var(--primary)' : 'var(--border)';
+      });
+      if (toast) {
+        const el = document.getElementById('modeToast');
+        document.getElementById('modeToastText').textContent = MODE_NAMES[m];
+        el.classList.remove('hidden'); clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 1400);
       }
-
-      // Strip internal preview field before showing exact wire JSON
-      const wirePkt = { ...pkt };
-      delete wirePkt._nextStreet;
-      showPacketInInspector(wirePkt);
+      renderAll();
     }
-
-    function showPacketInInspector(obj) {
-      const compact = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(compact).length;
-      document.getElementById('byteBadge').textContent = `${bytes} / 1024 B`;
-      const pct = Math.min(100, Math.round((bytes / 1024) * 100));
-      const bar = document.getElementById('byteBar');
-      bar.style.width = pct + '%';
-      bar.style.background = bytes > 960 ? 'var(--error)' : (bytes > 800 ? 'var(--warning)' : 'var(--success)');
-      document.getElementById('packetPre').textContent = compact;
-    }
-
-    function setMode(mode, showToast = false) {
-      currentMode = mode;
-      document.getElementById('modeDesc').textContent = MODE_DESCS[mode];
-      document.querySelectorAll('.mode-btn').forEach((btn) => {
-        const active = parseInt(btn.dataset.mode, 10) === mode;
-        btn.style.background = active ? 'var(--primary)' : 'var(--background)';
-        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
-        btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    function setVeh(v) {
+      veh = v;
+      document.querySelectorAll('.veh-btn').forEach(b => {
+        const a = parseInt(b.dataset.veh,10) === v;
+        b.style.background = a ? 'var(--primary)' : 'var(--card)';
+        b.style.color = a ? 'var(--primary-foreground)' : 'var(--foreground)';
+        b.style.borderColor = a ? 'var(--primary)' : 'var(--border)';
       });
-      if (showToast) {
-        const toast = document.getElementById('modeToast');
-        document.getElementById('modeToastText').textContent = MODE_NAMES[mode];
-        toast.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.add('hidden'), 1400);
-      }
-      refreshNow();
+      renderAll();
     }
-
-    function setVehicle(v) {
-      vehicleType = v;
-      document.querySelectorAll('.veh-btn').forEach((btn) => {
-        const active = parseInt(btn.dataset.veh, 10) === v;
-        btn.style.background = active ? 'var(--primary)' : 'var(--card)';
-        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
-        btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    function setLim(l) {
+      lim = l;
+      document.querySelectorAll('.lim-btn').forEach(b => {
+        const a = parseInt(b.dataset.lim,10) === l;
+        b.style.background = a ? 'var(--primary)' : 'var(--card)';
+        b.style.color = a ? 'var(--primary-foreground)' : 'var(--foreground)';
       });
-      refreshNow();
+      renderAll();
+    }
+    function setSrc(s) {
+      src = s;
+      const isO = s==='osm';
+      document.getElementById('panelOsm').classList.toggle('hidden', !isO);
+      document.getElementById('panelGmaps').classList.toggle('hidden', isO);
+      document.getElementById('tabOsm').style.background = isO ? 'var(--card)' : 'transparent';
+      document.getElementById('tabGmaps').style.background = !isO ? 'var(--card)' : 'transparent';
+      renderAll();
     }
 
-    function setLimit(lim) {
-      speedLimitKmh = lim;
-      document.querySelectorAll('.lim-btn').forEach((btn) => {
-        const active = parseInt(btn.dataset.lim, 10) === lim;
-        btn.style.background = active ? 'var(--primary)' : 'var(--card)';
-        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
-      });
-      refreshNow();
-    }
-
-    function setSource(src) {
-      currentSource = src;
-      const isOsm = src === 'osm';
-      document.getElementById('panelOsm').classList.toggle('hidden', !isOsm);
-      document.getElementById('panelGmaps').classList.toggle('hidden', isOsm);
-      const tabOsm = document.getElementById('tabOsm'), tabGmaps = document.getElementById('tabGmaps');
-      tabOsm.style.background = isOsm ? 'var(--card)' : 'transparent';
-      tabOsm.style.color = isOsm ? 'var(--foreground)' : 'var(--muted-foreground)';
-      tabGmaps.style.background = !isOsm ? 'var(--card)' : 'transparent';
-      tabGmaps.style.color = !isOsm ? 'var(--foreground)' : 'var(--muted-foreground)';
-      refreshNow();
-    }
-
-    function refreshNow() {
-      if (isStoppedFromWatch) return;
-      gmapsPkt.spd = speedKmh;
-      gmapsPkt.lim = speedLimitKmh;
-      gmapsPkt.veh = vehicleType;
-      gmapsPkt.rr = isReroutingSim ? 1 : 0;
-      const pkt = currentSource === 'osm' ? buildOsmPacketAt(progress) : gmapsPkt;
-      updateUi(pkt);
-    }
-
-    // Events
-    document.getElementById('watchStopBtn').addEventListener('click', (e) => {
+    function stopAndShowSummary(e) {
       e.stopPropagation();
-      isStoppedFromWatch = true;
-      isPlaying = false;
-      document.getElementById('idleOverlay').classList.remove('hidden');
-      document.getElementById('playBtn').textContent = '▶ Lanjutkan Simulasi';
-      document.getElementById('connBadgeText').textContent = 'Watch → HP: act="stop"';
-      showPacketInInspector({ t: 'cmd', act: 'stop', from: 'watch_fit_5_pro' });
-    });
+      showSummary = true; isPlaying = false;
+      const sumPkt = { t:'sum', dist: Math.max(450, Math.round(progress*totalLen + 1150)), dur: 6, avg: Math.max(18, Math.round(spd*0.85)), max: maxSpdSeen };
+      document.getElementById('sumDist').textContent = `Jarak: ${formatDistance(sumPkt.dist)}`;
+      document.getElementById('sumDur').textContent = `Durasi: ${sumPkt.dur} mnt`;
+      document.getElementById('sumAvg').textContent = `Rata-rata: ${sumPkt.avg} km/h`;
+      document.getElementById('sumMax').textContent = `Maksimal: ${sumPkt.max} km/h`;
+      document.getElementById('summaryOverlay').classList.remove('hidden');
+      document.getElementById('connBadgeText').textContent = 'Watch → HP: act="stop" → Trip Summary';
+      showInspector(sumPkt);
+    }
+    function toggleMuteFromWatch(e) {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      document.getElementById('connBadgeText').textContent = isMuted ? 'Watch → HP: Suara Bisu' : 'Watch → HP: Suara Aktif';
+      showInspector({ t:'cmd', act:'mute', muted: isMuted ? 1 : 0 });
+      renderAll();
+    }
+
+    document.getElementById('watchStopBtn1').addEventListener('click', stopAndShowSummary);
+    document.getElementById('watchStopBtn2').addEventListener('click', stopAndShowSummary);
+    document.getElementById('watchMuteBtn1').addEventListener('click', toggleMuteFromWatch);
+    document.getElementById('watchMuteBtn2').addEventListener('click', toggleMuteFromWatch);
 
     document.getElementById('watchScreen').addEventListener('click', () => {
-      if (isStoppedFromWatch) {
-        isStoppedFromWatch = false;
-        isPlaying = true;
-        document.getElementById('idleOverlay').classList.add('hidden');
-        document.getElementById('playBtn').textContent = '⏸ Jeda Simulasi';
-        document.getElementById('connBadgeText').textContent = 'Wear Engine P2P Aktif';
-        refreshNow();
-        return;
+      if (showSummary) {
+        showSummary = false; isPlaying = true;
+        document.getElementById('summaryOverlay').classList.add('hidden');
+        document.getElementById('connBadgeText').textContent = 'Wear Engine P2P v3';
+        renderAll(); return;
       }
-      setMode((currentMode + 1) % 4, true);
+      setMode((mode + 1) % 5, true);
     });
-
-    document.getElementById('crownBtn').addEventListener('click', () => setMode((currentMode + 1) % 4, true));
-    document.getElementById('sideBtn').addEventListener('click', togglePlay);
-    document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => setMode(parseInt(b.dataset.mode, 10), true)));
-    document.querySelectorAll('.veh-btn').forEach((b) => b.addEventListener('click', () => setVehicle(parseInt(b.dataset.veh, 10))));
-    document.querySelectorAll('.lim-btn').forEach((b) => b.addEventListener('click', () => setLimit(parseInt(b.dataset.lim, 10))));
-    document.getElementById('tabOsm').addEventListener('click', () => setSource('osm'));
-    document.getElementById('tabGmaps').addEventListener('click', () => setSource('gmaps'));
+    document.getElementById('crownBtn').addEventListener('click', () => setMode((mode + 1) % 5, true));
+    document.getElementById('sideBtn').addEventListener('click', () => { isPlaying=!isPlaying; document.getElementById('playBtn').textContent=isPlaying?'⏸ Jeda':'▶ Lanjut'; });
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(parseInt(b.dataset.mode,10), true)));
+    document.querySelectorAll('.veh-btn').forEach(b => b.addEventListener('click', () => setVeh(parseInt(b.dataset.veh,10))));
+    document.querySelectorAll('.lim-btn').forEach(b => b.addEventListener('click', () => setLim(parseInt(b.dataset.lim,10))));
+    document.getElementById('tabOsm').addEventListener('click', () => setSrc('osm'));
+    document.getElementById('tabGmaps').addEventListener('click', () => setSrc('gmaps'));
+    document.getElementById('nightToggle').addEventListener('change', (e) => { isNight = e.target.checked; renderAll(); });
 
     document.getElementById('speedSlider').addEventListener('input', (e) => {
-      const prevOver = speedKmh > speedLimitKmh;
-      speedKmh = parseInt(e.target.value, 10);
-      document.getElementById('spdReadout').textContent = `${speedKmh} km/h`;
-      if (!prevOver && speedKmh > speedLimitKmh) {
-        speakId(`Peringatan, batas kecepatan ${speedLimitKmh} kilometer per jam terlampaui.`);
-      }
-      refreshNow();
+      spd = parseInt(e.target.value, 10);
+      if (spd > maxSpdSeen) maxSpdSeen = spd;
+      document.getElementById('spdReadout').textContent = `${spd} km/h`;
+      if (spd > lim) speakId(`Batas kecepatan ${lim} kilometer per jam terlampaui.`);
+      renderAll();
     });
-
+    document.getElementById('etleToggleBtn').addEventListener('click', () => {
+      isEtleSim = !isEtleSim;
+      if (isEtleSim) speakId(`Perhatian, kamera ETLE di depan, batas ${lim} kilometer per jam.`);
+      renderAll();
+    });
     document.getElementById('rerouteTestBtn').addEventListener('click', () => {
-      if (isReroutingSim) return;
-      isReroutingSim = true;
-      speakId('Keluar jalur. Menghitung ulang rute.');
-      refreshNow();
-      setTimeout(() => {
-        isReroutingSim = false;
-        refreshNow();
-      }, 2800);
+      if (isRerouteSim) return;
+      isRerouteSim = true; speakId('Keluar jalur. Menghitung ulang rute.'); renderAll();
+      setTimeout(() => { isRerouteSim = false; renderAll(); }, 2600);
     });
+    document.querySelectorAll('.poi-btn').forEach(b => b.addEventListener('click', () => {
+      stopsCount = Math.min(5, stopsCount + 1);
+      document.getElementById('stopCountPill').textContent = `${stopsCount} Stop (+ ${b.dataset.poi})`;
+      renderAll();
+    }));
+    document.getElementById('playBtn').addEventListener('click', () => { isPlaying=!isPlaying; document.getElementById('playBtn').textContent=isPlaying?'⏸ Jeda':'▶ Lanjut'; });
+    document.getElementById('resetBtn').addEventListener('click', () => { progress=0; lastHapStage=0; stopsCount=1; document.getElementById('stopCountPill').textContent='1 Tujuan'; renderAll(); });
+    document.getElementById('progressSlider').addEventListener('input', (e) => { progress=parseInt(e.target.value,10)/1000; document.getElementById('progressPct').textContent=Math.round(progress*100)+'%'; renderAll(); });
+    document.getElementById('gmApplyBtn').addEventListener('click', () => renderAll());
 
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      document.getElementById('playBtn').textContent = isPlaying ? '⏸ Jeda Simulasi' : '▶ Lanjutkan Simulasi';
-    }
-    document.getElementById('playBtn').addEventListener('click', togglePlay);
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      progress = 0; lastVibStage = 0; lastSpokenKey = '';
-      document.getElementById('progressSlider').value = 0;
-      document.getElementById('progressPct').textContent = '0%';
-      refreshNow();
-    });
-    document.getElementById('progressSlider').addEventListener('input', (e) => {
-      progress = parseInt(e.target.value, 10) / 1000;
-      document.getElementById('progressPct').textContent = Math.round(progress * 100) + '%';
-      refreshNow();
-    });
-    document.getElementById('gmApplyBtn').addEventListener('click', () => {
-      gmapsPkt = parseGmapsPacket(
-        document.getElementById('gmTitle').value,
-        document.getElementById('gmText').value,
-        document.getElementById('gmSub').value
-      );
-      refreshNow();
-    });
-    document.querySelectorAll('.gm-preset').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.getElementById('gmTitle').value = btn.dataset.t;
-        document.getElementById('gmText').value = btn.dataset.x;
-        document.getElementById('gmSub').value = btn.dataset.s;
-        gmapsPkt = parseGmapsPacket(btn.dataset.t, btn.dataset.x, btn.dataset.s);
-        refreshNow();
-      });
-    });
-
-    let lastTick = performance.now();
-    function tick(now) {
-      const dt = (now - lastTick) / 1000;
-      lastTick = now;
-      if (!isStoppedFromWatch && currentSource === 'osm' && isPlaying && speedKmh > 0) {
-        progress += ((speedKmh / 3.6) * dt) / totalRouteLen;
-        if (progress >= 0.99) { progress = 0; lastVibStage = 0; lastSpokenKey = ''; }
-        document.getElementById('progressSlider').value = Math.round(progress * 1000);
-        document.getElementById('progressPct').textContent = Math.round(progress * 100) + '%';
-        refreshNow();
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = (now - lastT)/1000; lastT = now;
+      if (!showSummary && src==='osm' && isPlaying && spd>0) {
+        progress += ((spd/3.6)*dt)/totalLen;
+        if (progress >= 0.99) { progress=0; lastHapStage=0; }
+        document.getElementById('progressSlider').value = Math.round(progress*1000);
+        document.getElementById('progressPct').textContent = Math.round(progress*100)+'%';
+        renderAll();
       }
-      requestAnimationFrame(tick);
+      requestAnimationFrame(loop);
     }
 
-    // Boot
-    setVehicle(1);
-    setLimit(50);
-    setMode(3, false);
-    setSource('osm');
-    requestAnimationFrame(tick);
+    setVeh(2); setLim(50); setMode(3, false); setSrc('osm');
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import app from '@system.app';
 import brightness from '@system.brightness';
+import storage from '@system.storage';
 import vibrator from '@system.vibrator';
 import { createWearBridge } from '../../common/wearengine-shim.js';
 import {
@@ -7,11 +8,13 @@ import {
   MODE_NAMES,
   formatDistance,
   formatSummary,
+  headingToCardinal,
   maneuverLabel,
   renderNavFrame
 } from '../../common/nav-renderer.js';
 
-// Paket demo bawaan GNavi + EZ Maps untuk pengujian di DevEco Studio Previewer
+var STORAGE_KEY_MODE = 'fitnav_mode_v3';
+
 var DEMO_PACKET = {
   t: 'nav',
   src: 'osm',
@@ -23,11 +26,15 @@ var DEMO_PACKET = {
   arr: '18:20',
   spd: 37,
   lim: 50,
+  hdg: 15,
+  nt: 0,
+  ln: 'L|S|R*',
+  cam: [180, 50],
   nm: 'L',
   nd: 130,
-  veh: 1,
+  veh: 2,
   rr: 0,
-  vib: 0,
+  hap: 0,
   rt: [204, 460, 204, 370, 204, 240, 388, 240],
   rd: [
     [204, 480, 204, 70],
@@ -42,16 +49,8 @@ var DEMO_PACKET = {
 
 function shortManeuverSymbol(code) {
   var symbols = {
-    L: '↰',
-    R: '↱',
-    SL: '↖',
-    SR: '↗',
-    HL: '↰',
-    HR: '↱',
-    U: '↺',
-    RB: '↻',
-    S: '↑',
-    ARR: '●'
+    L: '↰', R: '↱', SL: '↖', SR: '↗', HL: '↰', HR: '↱',
+    U: '↺', RB: '↻', S: '↑', ARR: '●'
   };
   return symbols[code] || '→';
 }
@@ -59,8 +58,11 @@ function shortManeuverSymbol(code) {
 export default {
   data: {
     mode: MODE_GNAVI_PRO,
+    hapMode: 1, // 1 = Directional (Kiri 2x, Kanan 3x)
     isIdle: false,
     isRerouting: false,
+    isMuted: false,
+    showTripSummary: false,
     connectionStatus: 'Siap menerima rute...',
     distanceText: '70 m',
     streetName: 'Jalan Malioboro',
@@ -69,7 +71,13 @@ export default {
     sourceBadge: 'OSM',
     speedText: '37',
     speedLimitText: '50',
+    compassText: 'U · 15°',
     nextTurnText: 'Lalu ↰ 130 m',
+    etleAlertText: 'ETLE 180 m · 50',
+    tripDistText: '0 km',
+    tripDurText: '0 mnt',
+    tripAvgText: '0 km/h',
+    tripMaxText: '0 km/h',
     showModeToast: false,
     modeToastText: '4. GNavi Pro',
     navState: null
@@ -80,8 +88,10 @@ export default {
     this.wearBridge = null;
     this.keepAwakeTimer = null;
     this.toastTimer = null;
+    this.hapticTimers = [];
     this.canvasCtx = null;
-    this.lastVibAt = 0;
+    this.lastHapAt = 0;
+    this.loadSavedMode();
   },
 
   onShow: function () {
@@ -100,6 +110,7 @@ export default {
       clearTimeout(this.toastTimer);
       this.toastTimer = null;
     }
+    this.clearHapticTimers();
     if (this.wearBridge) {
       this.wearBridge.destroy();
     }
@@ -107,6 +118,36 @@ export default {
       brightness.setKeepScreenOn({ keepScreenOn: false });
     } catch (e) {
       console.info('[FitNav] setKeepScreenOn(false) ignored: ' + e);
+    }
+  },
+
+  loadSavedMode: function () {
+    var self = this;
+    try {
+      storage.get({
+        key: STORAGE_KEY_MODE,
+        default: String(MODE_GNAVI_PRO),
+        success: function (val) {
+          var parsed = parseInt(val, 10);
+          if (!isNaN(parsed) && parsed >= 0 && parsed <= 4) {
+            self.mode = parsed;
+            self.redraw();
+          }
+        }
+      });
+    } catch (e) {
+      // Ignore on previewer
+    }
+  },
+
+  saveModePreference: function (modeVal) {
+    try {
+      storage.set({
+        key: STORAGE_KEY_MODE,
+        value: String(modeVal)
+      });
+    } catch (e) {
+      // Ignore on previewer
     }
   },
 
@@ -125,9 +166,7 @@ export default {
           success: function () {},
           fail: function () {}
         });
-      } catch (e) {
-        // Ignore on previewer
-      }
+      } catch (e) {}
     };
     triggerKeepOn();
     this.keepAwakeTimer = setInterval(triggerKeepOn, 15000);
@@ -142,7 +181,7 @@ export default {
           : 'Mode Previewer (Demo)';
         if (isRealSdk) {
           self.isIdle = true;
-          self.wearBridge.sendJson({ t: 'cmd', act: 'ready', w: 408, h: 480 });
+          self.wearBridge.sendJson({ t: 'cmd', act: 'ready', w: 408, h: 480, v: 3 });
         }
       },
       onPacket: function (pkt) {
@@ -161,14 +200,33 @@ export default {
     }
 
     if (pkt.t === 'cfg') {
-      if (typeof pkt.mode === 'number' && pkt.mode >= 0 && pkt.mode <= 3) {
+      if (typeof pkt.mode === 'number' && pkt.mode >= 0 && pkt.mode <= 4) {
         this.mode = pkt.mode;
+        this.saveModePreference(this.mode);
         this.flashModeToast();
+      }
+      if (typeof pkt.hapMode === 'number') {
+        this.hapMode = pkt.hapMode;
       }
       if (typeof pkt.veh === 'number' && this.navState) {
         this.navState.veh = pkt.veh;
       }
+      if (typeof pkt.nt === 'number' && this.navState) {
+        this.navState.nt = pkt.nt;
+      }
       this.redraw();
+      return;
+    }
+
+    if (pkt.t === 'sum') {
+      this.isIdle = true;
+      this.isRerouting = false;
+      this.showTripSummary = true;
+      this.tripDistText = formatDistance(pkt.dist || 0);
+      this.tripDurText = Math.max(1, Math.round(pkt.dur || 1)) + ' mnt';
+      this.tripAvgText = Math.round(pkt.avg || 0) + ' km/h';
+      this.tripMaxText = Math.round(pkt.max || 0) + ' km/h';
+      this.playDirectionalHaptic(4);
       return;
     }
 
@@ -181,6 +239,7 @@ export default {
 
     if (pkt.t === 'nav') {
       this.isIdle = false;
+      this.showTripSummary = false;
       this.navState = pkt;
       this.distanceText = formatDistance(pkt.d);
       this.streetName = pkt.st || 'Ikuti rute';
@@ -191,31 +250,97 @@ export default {
       this.speedLimitText = String(typeof pkt.lim === 'number' && pkt.lim > 0 ? Math.round(pkt.lim) : 50);
       this.isRerouting = (pkt.rr === 1);
 
+      var deg = typeof pkt.hdg === 'number' ? Math.round(pkt.hdg) : 0;
+      this.compassText = headingToCardinal(deg) + ' · ' + deg + '°';
+
+      if (pkt.cam && pkt.cam.length >= 2) {
+        this.etleAlertText = 'ETLE ' + formatDistance(pkt.cam[0]) + ' · ' + pkt.cam[1];
+      } else {
+        this.etleAlertText = '';
+      }
+
       if (pkt.nm && typeof pkt.nd === 'number' && pkt.nd > 0) {
         this.nextTurnText = 'Lalu ' + shortManeuverSymbol(pkt.nm) + ' ' + formatDistance(pkt.nd);
       } else {
         this.nextTurnText = '';
       }
 
-      if (pkt.vib && pkt.vib > 0) {
-        this.triggerTurnVibration(pkt.vib);
+      var hapCode = typeof pkt.hap === 'number' ? pkt.hap : (pkt.vib || 0);
+      if (hapCode > 0) {
+        this.playDirectionalHaptic(hapCode);
       }
       this.redraw();
     }
   },
 
-  triggerTurnVibration: function (level) {
-    var now = Date.now();
-    if (now - this.lastVibAt < 4000) {
+  clearHapticTimers: function () {
+    for (var i = 0; i < this.hapticTimers.length; i++) {
+      clearTimeout(this.hapticTimers[i]);
+    }
+    this.hapticTimers = [];
+  },
+
+  vibrateOnce: function (modeStr) {
+    try {
+      vibrator.vibrate({ mode: modeStr });
+    } catch (e) {}
+  },
+
+  /**
+   * Directional Haptics (membedakan arah tanpa melihat layar saat naik motor):
+   *   1 = Kiri (2x short), 2 = Kanan (3x short), 3 = ETLE/Overspeed (1x long),
+   *   4 = Sampai (short + long), 5 = Re-route (2x long)
+   */
+  playDirectionalHaptic: function (hapCode) {
+    if (this.hapMode === 0) {
       return;
     }
-    this.lastVibAt = now;
-    try {
-      vibrator.vibrate({
-        mode: level >= 2 ? 'long' : 'short'
-      });
-    } catch (e) {
-      console.info('[FitNav] vibrator skipped: ' + e);
+    var now = Date.now();
+    if (now - this.lastHapAt < 4000) {
+      return;
+    }
+    this.lastHapAt = now;
+    this.clearHapticTimers();
+
+    var self = this;
+    if (this.hapMode === 2) {
+      this.vibrateOnce(hapCode >= 3 ? 'long' : 'short');
+      return;
+    }
+
+    if (hapCode === 1) {
+      // Belok Kiri: 2 ketukan cepat
+      this.vibrateOnce('short');
+      this.hapticTimers.push(setTimeout(function () { self.vibrateOnce('short'); }, 220));
+    } else if (hapCode === 2) {
+      // Belok Kanan: 3 ketukan cepat
+      this.vibrateOnce('short');
+      this.hapticTimers.push(setTimeout(function () { self.vibrateOnce('short'); }, 180));
+      this.hapticTimers.push(setTimeout(function () { self.vibrateOnce('short'); }, 360));
+    } else if (hapCode === 3) {
+      // ETLE / Overspeed
+      this.vibrateOnce('long');
+    } else if (hapCode === 4) {
+      // Sampai tujuan
+      this.vibrateOnce('short');
+      this.hapticTimers.push(setTimeout(function () { self.vibrateOnce('long'); }, 260));
+    } else if (hapCode >= 5) {
+      // Re-route
+      this.vibrateOnce('long');
+      this.hapticTimers.push(setTimeout(function () { self.vibrateOnce('long'); }, 450));
+    }
+  },
+
+  onToggleMute: function () {
+    this.isMuted = !this.isMuted;
+    this.modeToastText = this.isMuted ? 'Suara HP: Bisu' : 'Suara HP: Aktif';
+    this.showModeToast = true;
+    var self = this;
+    if (this.toastTimer) { clearTimeout(this.toastTimer); }
+    this.toastTimer = setTimeout(function () { self.showModeToast = false; }, 1400);
+
+    if (this.wearBridge) {
+      this.wearBridge.sendJson({ t: 'cmd', act: 'mute', muted: this.isMuted ? 1 : 0 });
     }
   },
 
@@ -229,14 +354,20 @@ export default {
   },
 
   onTapScreen: function () {
+    if (this.showTripSummary) {
+      this.showTripSummary = false;
+      this.isIdle = true;
+      return;
+    }
     if (this.isIdle) {
       this.isIdle = false;
       this.redraw();
       return;
     }
 
-    // Ketuk layar untuk ganti ke 4 mode: Peta Penuh -> Peta Terang -> Panah Besar -> GNavi Pro
-    this.mode = (this.mode + 1) % 4;
+    // Ketuk layar untuk ganti ke 5 mode: Peta Penuh -> Peta Terang -> Panah Besar -> GNavi Pro -> HUD Minimal
+    this.mode = (this.mode + 1) % 5;
+    this.saveModePreference(this.mode);
     this.flashModeToast();
     this.redraw();
 

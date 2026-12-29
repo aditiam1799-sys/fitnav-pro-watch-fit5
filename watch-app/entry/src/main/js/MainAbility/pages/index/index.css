@@ -33,39 +33,12 @@
   width: 260px;
 }
 
-.dist-text-dark {
-  font-size: 40px;
-  color: #FFFFFF;
-}
-
-.dist-text-light {
-  font-size: 40px;
-  color: #0F172A;
-}
-
-.src-badge-dark {
-  font-size: 18px;
-  color: #60A5FA;
-}
-
-.src-badge-light {
-  font-size: 18px;
-  color: #2563EB;
-}
-
-.street-text-dark {
-  font-size: 24px;
-  color: #CBD5E1;
-  margin-top: 4px;
-  text-overflow: ellipsis;
-}
-
-.street-text-light {
-  font-size: 24px;
-  color: #334155;
-  margin-top: 4px;
-  text-overflow: ellipsis;
-}
+.dist-text-dark { font-size: 40px; color: #FFFFFF; }
+.dist-text-light { font-size: 40px; color: #0F172A; }
+.src-badge-dark { font-size: 18px; color: #60A5FA; }
+.src-badge-light { font-size: 18px; color: #2563EB; }
+.street-text-dark { font-size: 24px; color: #CBD5E1; margin-top: 4px; text-overflow: ellipsis; }
+.street-text-light { font-size: 24px; color: #334155; margin-top: 4px; text-overflow: ellipsis; }
 
 .bottom-pill-text-wrap {
   width: 408px;
@@ -75,17 +48,10 @@
   align-items: center;
 }
 
-.summary-text-dark {
-  font-size: 21px;
-  color: #E2E8F0;
-}
+.summary-text-dark { font-size: 21px; color: #E2E8F0; }
+.summary-text-light { font-size: 21px; color: #0F172A; }
 
-.summary-text-light {
-  font-size: 21px;
-  color: #0F172A;
-}
-
-/* --- Speed Limit + Speedometer Widget Overlay --- */
+/* --- Speed Limit + Speedometer Widget Overlays --- */
 .speed-overlay-ez {
   position: absolute;
   left: 22px;
@@ -101,6 +67,17 @@
   position: absolute;
   left: 22px;
   top: 124px;
+  width: 64px;
+  height: 132px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speed-overlay-hud {
+  position: absolute;
+  left: 20px;
+  top: 120px;
   width: 64px;
   height: 132px;
   flex-direction: column;
@@ -125,19 +102,10 @@
   justify-content: center;
 }
 
-.speed-curr-num {
-  font-size: 25px;
-  color: #FFFFFF;
-  text-align: center;
-}
+.speed-curr-num { font-size: 25px; color: #FFFFFF; text-align: center; }
+.speed-unit { font-size: 13px; color: #E2E8F0; text-align: center; }
 
-.speed-unit {
-  font-size: 13px;
-  color: #E2E8F0;
-  text-align: center;
-}
-
-/* --- Mode 2 (Panah Besar) Overlay --- */
+/* --- Mode 2 (Panah Besar) --- */
 .overlay-big-arrow {
   width: 408px;
   height: 480px;
@@ -155,26 +123,9 @@
   justify-content: flex-start;
 }
 
-.big-dist-text {
-  font-size: 52px;
-  color: #FFFFFF;
-  text-align: center;
-}
-
-.big-street-text {
-  font-size: 24px;
-  color: #CBD5E1;
-  margin-top: 2px;
-  text-align: center;
-  text-overflow: ellipsis;
-}
-
-.big-maneuver-sub {
-  font-size: 18px;
-  color: #22C55E;
-  margin-top: 2px;
-  text-align: center;
-}
+.big-dist-text { font-size: 52px; color: #FFFFFF; text-align: center; }
+.big-street-text { font-size: 24px; color: #CBD5E1; margin-top: 2px; text-align: center; text-overflow: ellipsis; }
+.big-maneuver-sub { font-size: 18px; color: #22C55E; margin-top: 2px; text-align: center; }
 
 .bottom-pill-big-wrap {
   width: 408px;
@@ -184,7 +135,7 @@
   align-items: center;
 }
 
-/* --- Mode 3 (GNavi Pro) Overlay --- */
+/* --- Mode 3 (GNavi Pro) --- */
 .overlay-gnavi {
   width: 408px;
   height: 480px;
@@ -201,16 +152,12 @@
   align-items: center;
 }
 
-.gnavi-top-text {
-  font-size: 21px;
-  color: #FFFFFF;
-  text-align: center;
-}
+.gnavi-top-text { font-size: 20px; color: #FFFFFF; text-align: center; }
 
 .gnavi-next-chip {
   position: absolute;
   top: 66px;
-  right: 16px;
+  left: 96px;
   padding-left: 12px;
   padding-right: 12px;
   height: 30px;
@@ -220,10 +167,7 @@
   align-items: center;
 }
 
-.gnavi-next-text {
-  font-size: 16px;
-  color: #CBD5E1;
-}
+.gnavi-next-text { font-size: 16px; color: #CBD5E1; }
 
 .gnavi-bottom-dock {
   width: 408px;
@@ -231,28 +175,29 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 148px;
-  padding-right: 26px;
+  padding-left: 22px;
+  padding-right: 22px;
   padding-bottom: 8px;
 }
 
 .gnavi-dock-main {
   width: 174px;
+  margin-left: 72px;
   flex-direction: column;
   justify-content: center;
 }
 
-.gnavi-dist-yellow {
-  font-size: 40px;
-  color: #FACC15;
+.gnavi-dist-yellow { font-size: 40px; color: #FACC15; }
+.gnavi-street-white { font-size: 22px; color: #F1F5F9; margin-top: 2px; text-overflow: ellipsis; }
+
+.gnavi-mute-btn {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  align-items: center;
 }
 
-.gnavi-street-white {
-  font-size: 22px;
-  color: #F1F5F9;
-  margin-top: 2px;
-  text-overflow: ellipsis;
-}
+.gnavi-icon-btn { font-size: 22px; color: #93C5FD; text-align: center; }
 
 .gnavi-stop-btn {
   width: 48px;
@@ -261,16 +206,58 @@
   align-items: center;
 }
 
-.gnavi-stop-x {
-  font-size: 32px;
-  color: #E2E8F0;
-  text-align: center;
+.gnavi-stop-x { font-size: 32px; color: #E2E8F0; text-align: center; }
+
+/* --- Mode 4 (HUD Minimal) --- */
+.overlay-hud {
+  width: 408px;
+  height: 480px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
 }
 
-/* --- Auto Re-Routing Banner --- */
+.hud-center-text {
+  margin-top: 146px;
+  width: 360px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hud-dist-text { font-size: 56px; color: #FACC15; text-align: center; }
+.hud-street-text { font-size: 24px; color: #F1F5F9; margin-top: 4px; text-align: center; text-overflow: ellipsis; }
+.hud-next-text { font-size: 18px; color: #94A3B8; margin-top: 4px; text-align: center; }
+
+.hud-bottom-bar {
+  width: 408px;
+  height: 68px;
+  padding-left: 38px;
+  padding-right: 38px;
+  padding-bottom: 12px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hud-compass-text { font-size: 20px; color: #CBD5E1; }
+
+/* --- ETLE Camera & Re-Route Banners --- */
+.etle-banner {
+  left: 96px;
+  top: 66px;
+  width: 224px;
+  height: 36px;
+  border-radius: 18px;
+  background-color: #DC2626;
+  justify-content: center;
+  align-items: center;
+}
+
+.etle-text { font-size: 18px; color: #FFFFFF; text-align: center; }
+
 .reroute-banner {
   left: 54px;
-  top: 68px;
+  top: 66px;
   width: 300px;
   height: 40px;
   border-radius: 20px;
@@ -279,17 +266,13 @@
   align-items: center;
 }
 
-.reroute-text {
-  font-size: 20px;
-  color: #FFFFFF;
-  text-align: center;
-}
+.reroute-text { font-size: 20px; color: #FFFFFF; text-align: center; }
 
 /* --- Toast Mode --- */
 .mode-toast {
-  left: 74px;
+  left: 64px;
   top: 212px;
-  width: 260px;
+  width: 280px;
   height: 46px;
   border-radius: 23px;
   background-color: #1E293B;
@@ -297,13 +280,22 @@
   align-items: center;
 }
 
-.mode-toast-text {
-  font-size: 22px;
-  color: #FFFFFF;
-  text-align: center;
+.mode-toast-text { font-size: 22px; color: #FFFFFF; text-align: center; }
+
+/* --- Trip Summary & Idle Overlays --- */
+.summary-overlay {
+  width: 408px;
+  height: 480px;
+  background-color: #060911;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 28px;
 }
 
-/* --- Idle / Standby Overlay --- */
+.summary-title { font-size: 32px; color: #22C55E; margin-bottom: 18px; }
+.summary-stat { font-size: 24px; color: #F1F5F9; margin-bottom: 10px; }
+
 .idle-overlay {
   width: 408px;
   height: 480px;
@@ -314,28 +306,7 @@
   padding: 28px;
 }
 
-.idle-title {
-  font-size: 38px;
-  color: #3B82F6;
-  margin-bottom: 14px;
-}
-
-.idle-sub {
-  font-size: 22px;
-  color: #22C55E;
-  margin-bottom: 24px;
-  text-align: center;
-}
-
-.idle-hint {
-  font-size: 22px;
-  color: #E2E8F0;
-  text-align: center;
-  margin-bottom: 22px;
-}
-
-.idle-demo-hint {
-  font-size: 18px;
-  color: #94A3B8;
-  text-align: center;
-}
+.idle-title { font-size: 38px; color: #3B82F6; margin-bottom: 14px; }
+.idle-sub { font-size: 22px; color: #22C55E; margin-bottom: 24px; text-align: center; }
+.idle-hint { font-size: 22px; color: #E2E8F0; text-align: center; margin-bottom: 22px; }
+.idle-demo-hint { font-size: 18px; color: #94A3B8; text-align: center; margin-top: 14px; }

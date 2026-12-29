@@ -4,15 +4,19 @@ import com.fitnav.pro.model.GeoPointD
 import com.fitnav.pro.model.ManeuverCode
 import com.fitnav.pro.model.NavRoute
 import com.fitnav.pro.model.RouteStep
+import com.fitnav.pro.model.RoutingProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Mesin routing turn-by-turn menggunakan OpenStreetMap OSRM.
- * Mendukung profil: `driving` (motor/mobil), `cycling` (sepeda), `foot` (jalan kaki).
+ * Mesin routing turn-by-turn OpenStreetMap OSRM v3 Pro:
+ * - Mendukung hingga 5 titik singgah (multi-stop waypoints)
+ * - Mendukung mode Motor Hindari Tol (`exclude=motorway`)
+ * - Mengekstrak Lane Guidance (`intersections[0].lanes`) ke format ringkas `"L|S|R*"`
  */
 class OsrmRouter(
     private val client: OkHttpClient = OkHttpClient(),
@@ -21,15 +25,23 @@ class OsrmRouter(
     suspend fun fetchRoute(
         origin: GeoPointD,
         destination: GeoPointD,
-        profile: String = "driving"
+        profile: RoutingProfile = RoutingProfile.MOTORCYCLE_NO_TOLL
+    ): NavRoute? = fetchMultiStopRoute(listOf(origin, destination), profile)
+
+    suspend fun fetchMultiStopRoute(
+        waypoints: List<GeoPointD>,
+        profile: RoutingProfile = RoutingProfile.MOTORCYCLE_NO_TOLL
     ): NavRoute? = withContext(Dispatchers.IO) {
-        val url = "$baseUrl/route/v1/$profile/" +
-            "${origin.lon},${origin.lat};${destination.lon},${destination.lat}" +
-            "?overview=full&geometries=geojson&steps=true"
+        if (waypoints.size < 2) return@withContext null
+
+        val coordPath = waypoints.joinToString(";") { "${it.lon},${it.lat}" }
+        val excludeParam = if (profile.excludeMotorway) "&exclude=motorway" else ""
+        val url = "$baseUrl/route/v1/${profile.osrmProfile}/$coordPath" +
+            "?overview=full&geometries=geojson&steps=true$excludeParam"
 
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "FitNavPro-HuaweiWatchFit5/1.0")
+            .header("User-Agent", "FitNavPro-HuaweiWatchFit5/3.0")
             .build()
 
         client.newCall(req).execute().use { resp ->
@@ -56,6 +68,7 @@ class OsrmRouter(
                         val maneuverObj = stepObj.getJSONObject("maneuver")
                         val locArr = maneuverObj.getJSONArray("location")
                         val street = stepObj.optString("name").ifBlank { "Jalan tanpa nama" }
+                        val lanes = extractLaneGuidance(stepObj.optJSONArray("intersections"))
                         stepsOut.add(
                             RouteStep(
                                 maneuver = mapOsrmManeuver(
@@ -68,7 +81,8 @@ class OsrmRouter(
                                 location = GeoPointD(
                                     lat = locArr.getDouble(1),
                                     lon = locArr.getDouble(0)
-                                )
+                                ),
+                                laneGuidance = lanes
                             )
                         )
                     }
@@ -82,6 +96,30 @@ class OsrmRouter(
                 totalDurationSeconds = routeObj.optDouble("duration", 0.0)
             )
         }
+    }
+
+    private fun extractLaneGuidance(intersections: JSONArray?): String? {
+        if (intersections == null || intersections.length() == 0) return null
+        val lanes = intersections.getJSONObject(0).optJSONArray("lanes") ?: return null
+        if (lanes.length() < 2) return null
+
+        val tokens = ArrayList<String>(lanes.length())
+        for (i in 0 until minOf(lanes.length(), 5)) {
+            val lane = lanes.getJSONObject(i)
+            val valid = lane.optBoolean("valid", false)
+            val indications = lane.optJSONArray("indications")
+            val primary = indications?.optString(0).orEmpty()
+            val code = when (primary) {
+                "left", "sharp left" -> "L"
+                "slight left" -> "SL"
+                "right", "sharp right" -> "R"
+                "slight right" -> "SR"
+                "uturn" -> "U"
+                else -> "S"
+            }
+            tokens.add(if (valid) "$code*" else code)
+        }
+        return tokens.joinToString("|")
     }
 
     private fun mapOsrmManeuver(type: String, modifier: String): ManeuverCode {

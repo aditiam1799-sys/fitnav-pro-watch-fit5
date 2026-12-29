@@ -3,6 +3,7 @@ package com.fitnav.pro.wear
 import android.content.Context
 import android.util.Log
 import com.fitnav.pro.BuildConfig
+import com.fitnav.pro.model.TripSummary
 import com.fitnav.pro.model.VehicleCursor
 import com.fitnav.pro.model.WatchDisplayMode
 import com.huawei.wearengine.HiWear
@@ -20,13 +21,14 @@ import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 
 /**
- * Bridge komunikasi Bluetooth P2P antara Android dan Huawei Watch Fit 5 Pro
- * menggunakan Huawei Wear Engine SDK (`com.huawei.hms:wearengine`).
- * Mendukung sinkronisasi 2 arah (mode tampilan, ikon kendaraan, dan tombol Stop `×` dari jam).
+ * Bridge komunikasi Bluetooth P2P 2 arah (v3 Pro) antara Android dan Huawei Watch Fit 5 Pro.
+ * Mendukung sinkronisasi 5 mode tampilan, ikon kendaraan, tema siang/malam,
+ * tombol Mute TTS dari jam, tombol Stop `×` dari jam, dan paket Ringkasan Perjalanan.
  */
 class WearEngineBridge(
     private val context: Context,
-    private val onStopRequestedFromWatch: (() -> Unit)? = null
+    private val onStopRequestedFromWatch: (() -> Unit)? = null,
+    private val onMuteToggledFromWatch: ((Boolean) -> Unit)? = null
 ) {
 
     data class ConnectionUiState(
@@ -70,8 +72,13 @@ class WearEngineBridge(
                         _watchMode.value = WatchDisplayMode.fromId(modeId)
                     }
                     "stop" -> {
-                        Log.i(TAG, "Stop navigation command received from Watch Fit 5 Pro")
+                        Log.i(TAG, "Stop navigation received from Watch Fit 5 Pro")
                         onStopRequestedFromWatch?.invoke()
+                    }
+                    "mute" -> {
+                        val muted = json.optInt("muted", 0) == 1
+                        Log.i(TAG, "Voice mute toggled from Watch: muted=$muted")
+                        onMuteToggledFromWatch?.invoke(muted)
                     }
                 }
             }
@@ -144,8 +151,8 @@ class WearEngineBridge(
         p2pClient.ping(target) { code ->
             Log.i(TAG, "Ping watch result code=$code")
             val msg = when (code) {
-                202 -> "Terhubung & FitNav Pro aktif di ${target.name}"
-                201 -> "${target.name} terhubung (buka aplikasi FitNav Pro di jam)"
+                202 -> "Terhubung & FitNav Pro v3 aktif di ${target.name}"
+                201 -> "${target.name} terhubung (buka FitNav Pro di jam)"
                 200 -> "FitNav Pro belum terinstal di ${target.name}"
                 else -> "Ping ${target.name} (kode $code)"
             }
@@ -153,14 +160,25 @@ class WearEngineBridge(
         }
     }
 
-    fun sendDisplayConfig(mode: WatchDisplayMode, vehicleCursor: VehicleCursor) {
+    fun sendDisplayConfig(
+        mode: WatchDisplayMode,
+        vehicleCursor: VehicleCursor,
+        isNight: Boolean,
+        hapticMode: Int = 1
+    ) {
         _watchMode.value = mode
         val json = JSONObject().apply {
             put("t", "cfg")
             put("mode", mode.id)
             put("veh", vehicleCursor.id)
+            put("nt", if (isNight) 1 else 0)
+            put("hapMode", hapticMode)
         }.toString()
         sendJsonPayload(json)
+    }
+
+    fun sendTripSummary(summary: TripSummary) {
+        sendJsonPayload(summary.toJson())
     }
 
     fun sendIdle(sourceWire: String) {

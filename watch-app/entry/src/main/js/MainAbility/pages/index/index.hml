@@ -1,8 +1,8 @@
 <stack class="root" onswipe="onSwipe" onclick="onTapScreen">
-  <!-- Layer 1: Vector Map + Speed Widget + Cards + Maneuver Arrow Canvas (408 x 480) -->
+  <!-- Layer 1: Vector Map + Lane Guidance + Compass + Speed Widget Canvas (408 x 480) -->
   <canvas ref="mapCanvas" class="map-canvas"></canvas>
 
-  <!-- Layer 2A: Overlay Teks untuk Mode 0 (Peta Penuh) & Mode 1 (Peta Terang) -->
+  <!-- Layer 2A: Mode 0 (Peta Penuh) & Mode 1 (Peta Terang) -->
   <div if="{{ mode === 0 || mode === 1 }}" class="overlay-full">
     <div class="header-text-box">
       <div class="header-top-row">
@@ -12,7 +12,6 @@
       <text class="{{ mode === 1 ? 'street-text-light' : 'street-text-dark' }}">{{ streetName }}</text>
     </div>
 
-    <!-- Teks widget batas kecepatan & speedometer di sisi kiri -->
     <div class="speed-overlay-ez">
       <text class="speed-limit-num">{{ speedLimitText }}</text>
       <div class="speed-curr-box">
@@ -26,7 +25,7 @@
     </div>
   </div>
 
-  <!-- Layer 2B: Overlay Teks untuk Mode 2 (Panah Besar — Khusus Motor) -->
+  <!-- Layer 2B: Mode 2 (Panah Besar — Khusus Motor) -->
   <div if="{{ mode === 2 }}" class="overlay-big-arrow">
     <div class="big-arrow-text-box">
       <text class="big-dist-text">{{ distanceText }}</text>
@@ -39,19 +38,16 @@
     </div>
   </div>
 
-  <!-- Layer 2C: Overlay Teks untuk Mode 3 (GNavi Pro) -->
+  <!-- Layer 2C: Mode 3 (GNavi Pro — Auto Siang/Malam) -->
   <div if="{{ mode === 3 }}" class="overlay-gnavi">
-    <!-- Top ETA + Jarak + Jam Tiba -->
     <div class="gnavi-top-pill">
       <text class="gnavi-top-text">{{ summaryText }}</text>
     </div>
 
-    <!-- Pratinjau belokan berikutnya (jika ada) -->
     <div if="{{ nextTurnText !== '' }}" class="gnavi-next-chip">
       <text class="gnavi-next-text">{{ nextTurnText }}</text>
     </div>
 
-    <!-- Teks widget batas kecepatan & speedometer di sisi kiri -->
     <div class="speed-overlay-gnavi">
       <text class="speed-limit-num">{{ speedLimitText }}</text>
       <div class="speed-curr-box">
@@ -60,8 +56,10 @@
       </div>
     </div>
 
-    <!-- Bottom Dark Dock: Jarak kuning besar + Nama jalan + Tombol Stop (X) -->
     <div class="gnavi-bottom-dock">
+      <div class="gnavi-mute-btn" onclick="onToggleMute">
+        <text class="gnavi-icon-btn">{{ isMuted ? 'M' : 'S' }}</text>
+      </div>
       <div class="gnavi-dock-main">
         <text class="gnavi-dist-yellow">{{ distanceText }}</text>
         <text class="gnavi-street-white">{{ streetName }}</text>
@@ -72,18 +70,64 @@
     </div>
   </div>
 
-  <!-- Layer 3: Banner Auto Re-Routing saat keluar jalur -->
+  <!-- Layer 2D: Mode 4 (HUD Minimal — Pitch-Black AMOLED Touring) -->
+  <div if="{{ mode === 4 }}" class="overlay-hud">
+    <div class="gnavi-top-pill">
+      <text class="gnavi-top-text">{{ summaryText }}</text>
+    </div>
+
+    <div class="speed-overlay-hud">
+      <text class="speed-limit-num">{{ speedLimitText }}</text>
+      <div class="speed-curr-box">
+        <text class="speed-curr-num">{{ speedText }}</text>
+        <text class="speed-unit">km/h</text>
+      </div>
+    </div>
+
+    <div class="hud-center-text">
+      <text class="hud-dist-text">{{ distanceText }}</text>
+      <text class="hud-street-text">{{ streetName }}</text>
+      <text if="{{ nextTurnText !== '' }}" class="hud-next-text">{{ nextTurnText }}</text>
+    </div>
+
+    <div class="hud-bottom-bar">
+      <div class="gnavi-mute-btn" onclick="onToggleMute">
+        <text class="gnavi-icon-btn">{{ isMuted ? 'M' : 'S' }}</text>
+      </div>
+      <text class="hud-compass-text">{{ compassText }}</text>
+      <div class="gnavi-stop-btn" onclick="onStopNavigation">
+        <text class="gnavi-stop-x">×</text>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 3: Peringatan Kamera ETLE / Speed Camera -->
+  <div if="{{ etleAlertText !== '' && !isRerouting }}" class="etle-banner">
+    <text class="etle-text">{{ etleAlertText }}</text>
+  </div>
+
+  <!-- Layer 4: Banner Auto Re-Routing -->
   <div if="{{ isRerouting }}" class="reroute-banner">
     <text class="reroute-text">Menghitung ulang rute...</text>
   </div>
 
-  <!-- Layer 4: Toast Pergantian Mode -->
+  <!-- Layer 5: Toast Pergantian Mode -->
   <div if="{{ showModeToast }}" class="mode-toast">
     <text class="mode-toast-text">{{ modeToastText }}</text>
   </div>
 
-  <!-- Layer 5: Layar Standby / Menunggu Koneksi HP -->
-  <div if="{{ isIdle }}" class="idle-overlay">
+  <!-- Layer 6: Layar Ringkasan Perjalanan (Trip Summary) -->
+  <div if="{{ showTripSummary }}" class="summary-overlay">
+    <text class="summary-title">Perjalanan Selesai</text>
+    <text class="summary-stat">Jarak: {{ tripDistText }}</text>
+    <text class="summary-stat">Durasi: {{ tripDurText }}</text>
+    <text class="summary-stat">Rata-rata: {{ tripAvgText }}</text>
+    <text class="summary-stat">Maksimal: {{ tripMaxText }}</text>
+    <text class="idle-demo-hint">Ketuk layar untuk kembali</text>
+  </div>
+
+  <!-- Layer 7: Layar Standby -->
+  <div if="{{ isIdle && !showTripSummary }}" class="idle-overlay">
     <text class="idle-title">FitNav Pro</text>
     <text class="idle-sub">{{ connectionStatus }}</text>
     <text class="idle-hint">Mulai navigasi di HP (OSM / Google Maps)</text>

@@ -22,14 +22,30 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Terima Share Lokasi langsung dari Google Maps / WhatsApp ("Share -> FitNav Pro") -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Buka tautan geo:lat,lon langsung di FitNav Pro -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
         </activity>
 
-        <!-- Foreground Service untuk GPS + Routing OSM + Streaming Wear Engine di latar belakang -->
+        <!-- Foreground Service untuk GPS + Routing OSM + ETLE + Streaming Wear Engine -->
         <service
             android:name=".service.NavigationForegroundService"
             android:exported="false"

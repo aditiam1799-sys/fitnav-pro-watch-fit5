@@ -1,17 +1,20 @@
-# FitNav Pro — Wear Engine P2P Navigation Protocol (v2 · GNavi + EZ Maps Edition)
+# FitNav Pro — Wear Engine P2P Navigation Protocol (v3 Pro)
 
-Protokol komunikasi Bluetooth P2P antara **Android Companion App** dan **Huawei Watch Fit 5 Pro (HarmonyOS Lite Wearable)** melalui **Huawei Wear Engine**.
+Protokol komunikasi Bluetooth P2P profesional antara **Android Companion App** dan **Huawei Watch Fit 5 Pro (HarmonyOS Lite Wearable)** melalui **Huawei Wear Engine** (`<= 1024 byte` per pesan).
 
-## Mengapa Protokol Vektor JSON (`<= 1024 byte`)?
+## Peningkatan v3 Pro (Hasil Riset G Navigation, OsmAnd, & UX Smartwatch)
 
-Huawei Watch Fit 5 Pro berjalan di **HarmonyOS Lite Wearable (LiteOS + ArkUI Lite JS)** dengan dua batasan penting:
-1. **Batas pesan P2P Wear Engine**: Maksimal **1 KB (1024 byte)** per pesan `sendMessage`.
-2. **Format gambar Lite Wearable**: File PNG/JPG biasa yang dikirim lewat Bluetooth tidak dapat langsung dirender di komponen `<image>` Lite Wearable tanpa konversi ke format `.bin` biner khusus Huawei.
-
-Dengan memproyeksikan peta OpenStreetMap + rute aktif ke **koordinat vektor layar lokal (`0..408 × 0..480`, rotasi heading-up)** di sisi HP lalu mengirimnya sebagai JSON ringkas (`~300–880 byte`):
-- Pembaruan mulus **1–2 Hz** via P2P message tanpa menunggu transfer file Bluetooth.
-- Pergantian 4 mode tampilan (**Peta Penuh Gelap**, **Peta Terang**, **Panah Besar**, **GNavi Pro**) terjadi **instan di jam** tanpa request ulang ke HP.
-- Mendukung fitur lengkap referensi **G Navigation (GNavi)**: rambu batas kecepatan, speedometer + peringatan *overspeed*, jam perkiraan tiba (`HH:MM`), pratinjau belokan berikutnya, ikon kendaraan (Mobil/Motor/Panah), deteksi salah jalan (*auto re-route*), dan tombol hentikan navigasi (`×`) langsung dari jam.
+1. **Lane Guidance (`ln`)**: Penunjuk lajur di persimpangan besar (diambil dari `intersections.lanes` OSRM), format ultra-ringkas `"L|S*|R*"` (`*` = lajur yang disarankan).
+2. **Peringatan Kamera ETLE / Speed Camera (`cam`)**: Deteksi kamera tilang elektronik (`highway=speed_camera` dari OSM Overpass) dalam radius 350 m di depan (`[jarakMeter, batasKmh]`).
+3. **Pola Getar Arah (*Directional Haptics*, `hap`)**: Pengendara motor bisa membedakan belok kiri vs kanan tanpa melihat layar:
+   - `1` = Belok Kiri (2 ketukan pendek cepat: *tik-tik*)
+   - `2` = Belok Kanan (3 ketukan pendek cepat: *tik-tik-tik*)
+   - `3` = Kamera ETLE / Overspeed (1 getaran panjang)
+   - `4` = Sampai Tujuan (pendek + panjang)
+   - `5` = Auto Re-Route (2 getaran panjang)
+4. **Mode 5: `HUD Minimal` + Auto Day/Night (`nt`)**: Tampilan AMOLED hitam pekat hemat baterai untuk touring jauh, serta peralihan siang/malam otomatis untuk GNavi Pro (`nt: 0` siang, `nt: 1` malam).
+5. **Kompas Arah (`hdg`) & Multi-Stop Waypoints (`stp`)**: Kompas 8 arah (`U/TL/T/TG/S/BD/B/BL`) + penghitung titik singgah hingga 5 stop.
+6. **Penyimpanan Preferensi Lokal Jam (`@system.storage`)**: Mode tampilan, pola getar, dan preferensi tersimpan permanen di memori jam.
 
 ---
 
@@ -29,11 +32,16 @@ Dengan memproyeksikan peta OpenStreetMap + rute aktif ke **koordinat vektor laya
   "arr": "18:20",
   "spd": 37,
   "lim": 50,
+  "hdg": 42,
+  "nt": 0,
+  "ln": "L|S|R*",
+  "cam": [180, 50],
   "nm": "L",
   "nd": 130,
-  "veh": 1,
+  "stp": 2,
+  "veh": 2,
   "rr": 0,
-  "vib": 1,
+  "hap": 2,
   "rt": [204, 460, 204, 370, 204, 240, 385, 240],
   "rd": [
     [204, 480, 204, 80],
@@ -45,52 +53,55 @@ Dengan memproyeksikan peta OpenStreetMap + rute aktif ke **koordinat vektor laya
 }
 ```
 
-### Kamus Field (Ringkas agar selalu `<= 960 byte`)
+### Kamus Field v3 Pro (Dijamin `<= 960 byte`)
 
 | Key | Tipe | Keterangan |
 |---|---|---|
-| `t` | `string` | Tipe paket: `"nav"` (update navigasi), `"idle"` (berhenti), `"cfg"` (sinkron pengaturan dari HP). |
-| `src` | `string` | Sumber data: `"osm"` (OSM Mandiri) atau `"gmaps"` (Google Maps Mirror). |
-| `m` | `string` | Kode manuver saat ini: `"S"`, `"L"`, `"R"`, `"SL"`, `"SR"`, `"HL"`, `"HR"`, `"U"`, `"RB"`, `"ARR"`. |
-| `d` | `number` | Jarak ke belokan berikutnya dalam meter. |
-| `st` | `string` | Nama jalan tujuan manuver (maks 28 karakter). |
-| `rem` | `number` | Sisa jarak total perjalanan dalam meter. |
-| `eta` | `number` | Perkiraan sisa waktu dalam menit. |
-| `arr` | `string` | Jam perkiraan tiba lokal format `"HH:MM"` (contoh `"18:20"`), seperti pill atas GNavi. |
-| `spd` | `number` | Kecepatan GPS saat ini dalam km/jam. |
-| `lim` | `number` | Batas kecepatan jalan dari tag OSM `maxspeed` (atau default kelas jalan: 30/50/60/80 km/jam). Jika `spd > lim`, speedometer jam berubah merah! |
-| `nm` | `string` | (Opsional) Kode manuver *berikutnya* setelah belokan saat ini (pratinjau *"Berikutnya"* ala GNavi). |
-| `nd` | `number` | (Opsional) Jarak dari belokan saat ini ke belokan berikutnya (meter). |
-| `veh` | `number` | Ikon kursor kendaraan di peta: `0` = Panah navigasi, `1` = Mobil (top-down seperti GNavi), `2` = Motor. |
-| `rr` | `number` | Status *auto re-route*: `0` = normal di jalur, `1` = keluar jalur & HP sedang menghitung ulang rute OSRM. |
-| `vib` | `number` | Trigger getar di jam: `0` = tidak, `1` = pendek (peringatan 100 m), `2` = panjang (belokan ≤ 30 m / *overspeed* / *re-route*). |
-| `rt` | `number[]` | Polyline rute aktif `[x0, y0, x1, y1, ...]` dalam koordinat layar `0..408 × 0..480`. Segmen di bawah `u[1]` digambar abu-abu (sudah dilewati) dan di atas `u[1]` biru terang! |
-| `rd` | `number[][]` | Daftar jalan sekitar dari OSM Overpass (dipangkas otomatis bila mendekati batas 960 byte). |
-| `tp` | `number[]` | Titik belokan `[x, y]` untuk menggambar panah putih di tikungan rute & titik kuning. |
-| `u` | `number[]` | Posisi kursor pengguna `[x, y]` (default `[204, 370]`). |
+| `t` | `string` | `"nav"`, `"idle"`, `"cfg"`, `"sum"` (ringkasan perjalanan). |
+| `src` | `string` | `"osm"` (OSM Mandiri + Hindari Tol) atau `"gmaps"` (Google Maps Mirror). |
+| `m` | `string` | Manuver: `"S"`, `"L"`, `"R"`, `"SL"`, `"SR"`, `"HL"`, `"HR"`, `"U"`, `"RB"`, `"ARR"`. |
+| `d` | `number` | Jarak ke belokan berikutnya (meter). |
+| `st` | `string` | Nama jalan tujuan (maks 28 karakter). |
+| `rem` | `number` | Sisa jarak total (meter). |
+| `eta` | `number` | Perkiraan sisa waktu (menit). |
+| `arr` | `string` | Jam tiba `"HH:MM"`. |
+| `spd` | `number` | Kecepatan GPS saat ini (km/jam). |
+| `lim` | `number` | Batas kecepatan jalan dari OSM `maxspeed` (km/jam). |
+| `hdg` | `number` | Arah kompas `0..359` derajat (`0=U, 90=T, 180=S, 270=B`). |
+| `nt` | `number` | Tema siang/malam otomatis untuk GNavi: `0` = Siang, `1` = Malam (AMOLED gelap). |
+| `ln` | `string` | (Opsional) Lane guidance, dipisah `|`, suffix `*` = lajur aktif. Contoh: `"L|S|R*"`, `"SL*|S*|R"`. |
+| `cam` | `number[]` | (Opsional) Peringatan Kamera ETLE di depan `[jarakMeter, batasKmh]`. |
+| `nm` / `nd` | `string` / `number` | (Opsional) Pratinjau manuver & jarak belokan berikutnya. |
+| `stp` | `number` | (Opsional) Jumlah titik singgah (waypoint) tersisa jika rute multi-stop (`> 1`). |
+| `veh` | `number` | Kursor peta: `0` = Panah, `1` = Mobil, `2` = Motor. |
+| `rr` | `number` | `1` saat Auto Re-Routing berlangsung. |
+| `hap` | `number` | Pola getar arah: `0=none, 1=kiri(2x), 2=kanan(3x), 3=ETLE/overspeed(long), 4=sampai, 5=reroute`. |
+| `rt` / `rd` / `tp` / `u` | `number[]` | Koordinat vektor layar `408 × 480` (heading-up). |
 
 ---
 
-## 2. Paket HP → Jam (`t: "cfg"`)
+## 2. Paket Ringkasan Perjalanan HP → Jam (`t: "sum"`)
 
+Dikirim saat pengguna sampai tujuan atau menekan Stop:
 ```json
 {
-  "t": "cfg",
-  "mode": 3,
-  "veh": 1
+  "t": "sum",
+  "dist": 8450,
+  "dur": 21,
+  "avg": 29,
+  "max": 58
 }
 ```
-- `mode: 0` → **1. Peta Penuh** (Gelap AMOLED)
-- `mode: 1` → **2. Peta Terang** (Siang hari 3000 nits)
-- `mode: 2` → **3. Panah Besar** (Khusus naik motor + mini-map)
-- `mode: 3` → **4. GNavi Pro** (Pill ETA+jam tiba di atas, widget batas kecepatan + speedometer di kiri, dock gelap + jarak kuning + tombol `×` di bawah)
 
 ---
 
-## 3. Paket Jam → HP (`t: "cmd"`)
+## 3. Paket Pengaturan & Perintah 2 Arah
 
-| Aksi | Payload | Fungsi |
-|---|---|---|
-| Ganti mode dari layar jam | `{"t":"cmd","act":"mode","mode":3}` | Sinkronkan pilihan mode ke UI Android |
-| Hentikan navigasi dari tombol `×` jam | `{"t":"cmd","act":"stop"}` | Menghentikan `NavigationForegroundService` di HP |
-| Handshake siap | `{"t":"cmd","act":"ready","w":408,"h":480}` | Memberitahu HP bahwa Watch App aktif |
+- HP → Jam: `{"t":"cfg","mode":3,"veh":2,"nt":1,"hapMode":1}`
+  - `mode`: `0=Peta Penuh`, `1=Peta Terang`, `2=Panah Besar`, `3=GNavi Pro`, `4=HUD Minimal`
+  - `hapMode`: `0=Mati`, `1=Arah (Kiri 2x / Kanan 3x)`, `2=Standar`
+- Jam → HP:
+  - `{"t":"cmd","act":"mode","mode":4}`
+  - `{"t":"cmd","act":"stop"}`
+  - `{"t":"cmd","act":"mute","muted":1}` (toggle suara TTS HP langsung dari jam!)
+  - `{"t":"cmd","act":"ready","w":408,"h":480,"v":3}`
